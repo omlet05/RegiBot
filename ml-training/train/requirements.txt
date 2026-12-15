@@ -1,0 +1,9 @@
+# Pipeline d'entraînement des modèles RegiBot (à exécuter sur une machine avec Python 3.10+)
+# Classifieur d'écran : TF Lite Model Maker (TensorFlow)
+tf-lite-model-maker==0.4.5
+tensorflow==2.16.1
+# Détecteur d'objets (YOLOv8) pour model_detector_friendship.tflite
+ultralytics==8.3.0
+# Annotation alternative en local : labelImg
+# pip install labelImg
+# (ou annotation en ligne gratuite : https://www.cvat.ai / https://roboflow.com)
