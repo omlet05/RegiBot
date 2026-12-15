@@ -1,7 +1,8 @@
 ![logo](docs/images/logo02.png)
 
 [![Platform](https://img.shields.io/badge/platform-android-green.svg)](http://developer.android.com/index.html)
-[![API](https://img.shields.io/badge/API-30%2B-darkgreen.svg?style=flat)](https://developer.android.com/about/versions/11)
+[![API](https://img.shields.io/badge/API-30--37-darkgreen.svg?style=flat)](https://developer.android.com/about/versions/17)
+[![16KB](https://img.shields.io/badge/16KB%20page%20size-ready-brightgreen.svg?style=flat)](https://developer.android.com/guide/practices/page-sizes)
 [![X](https://img.shields.io/badge/X-@juancavr6-darkblue.svg?style=flat)](http://twitter.com/juancavr6)
 
 ## Introduction
@@ -10,7 +11,7 @@ RegiBot is a tool designed to simulate basic actions in Pokemon GO using compute
 - [Demo video](https://youtu.be/vDXfKY8P7DU)
 
 
-- [Download APK](https://github.com/Juancavr6/RegiBot/releases)
+- [Download APK](https://github.com/omlet05/RegiBot/releases) (Android 17 / API 37 build)
 
 <img src="docs/images/demo.gif" alt="Demo gif" width="300">
 
@@ -19,13 +20,25 @@ RegiBot is a tool designed to simulate basic actions in Pokemon GO using compute
 
 ## Requirements
 
-- **Minimum Android version**: <ins>11.0</ins>  (API 30)  
-- **Architecture**: arm64-v8a / x86  
+- **Minimum Android version**: <ins>11.0</ins> (API 30) — tested up to **Android 17 (API 37)**  
+- **16 KB page size**: native libraries are 16 KB-aligned, so the app launches on Android 15+ devices with 16 KB pages (no more "app isn't 16-KB-compatible" popup)  
+- **Architecture**: armeabi-v7a / arm64-v8a / x86  
 - **Requested permissions**:  
   - Accessibility  
   - Display over other apps  
+- **Languages**: English, Español, Français  
 
 > ⚠️ **Note:** The app is not compatible with emulators using *x86_64* architecture.
+
+---
+
+## Building from source
+
+- JDK **17+**, Android SDK with **platform 37** and build-tools 37  
+- `git clone` then `git lfs pull` (the `.tflite` models are stored in Git LFS)  
+- `./gradlew assembleDebug` (or `assembleRelease`)  
+- Toolchain used for the Android 17 build: AGP **9.1.1**, Gradle **9.3.1**, `compileSdk 37`, `targetSdk 37`  
+- Native deps: `com.google.mediapipe:tasks-vision:1.4.0` and `com.google.ai.edge.litert:litert:1.4.2` (16 KB-aligned)
 
 ---
 
@@ -102,6 +115,18 @@ The **Parameters** section is primarily intended for testing and experimental co
 - **Thresholds**:  
   Minimum confidence levels required for a detection to be considered valid.  
   Tweaking these can help if the bot gets stuck on certain tasks or struggles with detection accuracy.
+
+---
+
+## Gifts (send & open)
+
+The bot can automatically handle daily gifts on the friends list:
+
+- **Gifts**: master toggle for the gift automation  
+- **Never level up friendship**: enabled by default. Before sending or opening a gift, the bot checks the friend's friendship hearts and **skips the interaction if it would cross a friendship level** (3,000 / 10,000 / 50,000 / 100,000 / 150,000 XP), so you can trigger the level-up yourself with a **Lucky Egg** for double XP.  
+- Daily limits are respected automatically: max **100 gifts sent** and **30 gifts opened** per day, one gift per friend per day.  
+
+> ⚠️ The gift feature relies on the `friendsScreen` / `friendProfileScreen` classes of the screen classifier and on a `model_detector_friendship.tflite` detector (friendship hearts, gift buttons). Until those models are trained/updated, the feature stays safely disabled.
 
 ---
 Just if you'd like to support  
