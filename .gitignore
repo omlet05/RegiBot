@@ -21,3 +21,14 @@ app/app/release
 
 lint/reports/
 lint/intermediates/
+
+# --- Données personnelles / captures de jeu (NE JAMAIS COMMITTER) ---
+# screenshots Pokemon GO : pseudo, liste d'amis, position GPS, etc.
+ml-training/capture_out/
+ml-training/dataset/
+ml-training/dataset-yolo/
+ml-training/**/*.png
+ml-training/**/*.jpg
+ml-training/**/*.jpeg
+ml-training/**/*.mp4
+*.log
