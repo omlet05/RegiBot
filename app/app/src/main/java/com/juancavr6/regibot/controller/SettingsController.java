@@ -36,6 +36,11 @@ public class SettingsController {
     private boolean autoCorrectRewardScreen;
     private boolean autoCorrectMenusScreen;
 
+    private boolean giftsEnabled;
+    private boolean giftSend;
+    private boolean giftOpen;
+    private boolean friendshipGuard;
+
     private float[] pokeballCoords;
 
 
@@ -70,6 +75,10 @@ public class SettingsController {
         this.passengerThreshold = settingsValuesProvider.getPassengerThreshold();
         this.autoCorrectRewardScreen = settingsValuesProvider.shouldAutoCorrectRewardScreen();
         this.autoCorrectMenusScreen = settingsValuesProvider.shouldAutoCorrectMenusScreen();
+        this.giftsEnabled = settingsValuesProvider.shouldGiftsEnabled();
+        this.giftSend = settingsValuesProvider.shouldGiftSend();
+        this.giftOpen = settingsValuesProvider.shouldGiftOpen();
+        this.friendshipGuard = settingsValuesProvider.shouldFriendshipGuard();
         this.pokeballCoords= settingsValuesProvider.getPokeballCoords();
 
         // Initialize the priority list based on the settings
@@ -278,6 +287,38 @@ public class SettingsController {
     }
     public boolean isPokeballCoordsSet() {
         return !(pokeballCoords[0] == -1 || pokeballCoords[1] == -1);
+    }
+
+    public boolean shouldGiftsEnabled() {
+        return giftsEnabled;
+    }
+    public void setGiftsEnabled(boolean enabled) {
+        this.giftsEnabled = enabled;
+        settingsValuesProvider.setGiftsEnabled(enabled);
+    }
+
+    public boolean shouldGiftSend() {
+        return giftSend;
+    }
+    public void setGiftSend(boolean enabled) {
+        this.giftSend = enabled;
+        settingsValuesProvider.setGiftSend(enabled);
+    }
+
+    public boolean shouldGiftOpen() {
+        return giftOpen;
+    }
+    public void setGiftOpen(boolean enabled) {
+        this.giftOpen = enabled;
+        settingsValuesProvider.setGiftOpen(enabled);
+    }
+
+    public boolean shouldFriendshipGuard() {
+        return friendshipGuard;
+    }
+    public void setFriendshipGuard(boolean enabled) {
+        this.friendshipGuard = enabled;
+        settingsValuesProvider.setFriendshipGuard(enabled);
     }
 
 }

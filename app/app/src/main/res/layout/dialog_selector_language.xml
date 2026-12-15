@@ -33,4 +33,14 @@
         android:clickable="true"
         android:background="?attr/selectableItemBackground" />
 
+    <TextView
+        android:id="@+id/lang_french"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Français"
+        android:textSize="16sp"
+        android:padding="12dp"
+        android:clickable="true"
+        android:background="?attr/selectableItemBackground" />
+
 </LinearLayout>

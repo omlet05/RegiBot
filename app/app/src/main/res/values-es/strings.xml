@@ -74,4 +74,11 @@
     <string name="config_desc_threshold_clickable">Confianza mínima para detectar clicks</string>
     <string name="config_desc_threshold_passenger">Confianza mínima para pasajeros</string>
 
+    <string name="config_gifts">Regalos (enviar y abrir)</string>
+    <string name="config_gift_send">Enviar regalos</string>
+    <string name="config_gift_open">Abrir regalos recibidos</string>
+    <string name="config_friendship_guard">No subir nunca de nivel de amistad</string>
+    <string name="config_desc_gifts">Envía/abre regalos diarios automáticamente (máx. 100 enviados / 30 abiertos al día)</string>
+    <string name="config_desc_friendship_guard">Bloquea cualquier interacción con regalo que cruce un nivel de amistad, para que subas de nivel manualmente con un Huevo Suerte</string>
+
 </resources>

@@ -1,0 +1,108 @@
+<resources>
+    <string name="app_name" translatable="false">RegiBot</string>
+    <string name="app_release_version" translatable="false">0.1.1</string>
+
+    <string name="displayText_loading">Chargement</string>
+    <string name="displayText_ready">Tout est prêt ! Appuyez sur lecture</string>
+    <string name="displayText_priority">Ordre de priorité</string>
+    <string name="displayText_settings">Réglages</string>
+    <string name="displayText_home">Accueil</string>
+    <string name="displayText_params">Paramètres</string>
+    <string name="displayText_more">Plus</string>
+    <string name="displayText_theme">Thème</string>
+    <string name="displayText_permission">Permissions</string>
+    <string name="displayText_permission_desc">Vérifier l’état des permissions</string>
+    <string name="displayText_language">Langue</string>
+    <string name="displayText_version">Versions</string>
+    <string name="displayText_crashlog">Rapport d’erreur</string>
+    <string name="displayText_about">À propos de cette appli</string>
+    <string name="displayText_version_desc">Voir les dernières versions</string>
+    <string name="displayText_selector_language">Choisir la langue</string>
+    <string name="displayText_selector_theme">Choisir un thème</string>
+    <string name="displayText_selector_dark">Sombre</string>
+    <string name="displayText_selector_light">Clair</string>
+    <string name="displayText_overlap">Autoriser l’affichage par-dessus les autres applis</string>
+    <string name="displayText_overlap_desc">Cette permission est nécessaire pour afficher des éléments flottants pendant l’utilisation d’autres applis. La superposition n’est visible que quand la fonctionnalité est active et peut être désactivée à tout moment.</string>
+    <string name="displayText_accesibility">Activer l’accessibilité</string>
+    <string name="displayText_accesibility_desc">Cette fonctionnalité nécessite la permission d’accessibilité pour automatiser certaines actions en toute sécurité. La permission n’est utilisée que pendant que la fonctionnalité est active.</string>
+    <string name="displayText_enable">Activer</string>
+    <string name="displayText_later">Plus tard</string>
+    <string name="displayText_close">Fermer</string>
+    <string name="displayText_copy">Copier</string>
+    <string name="displayText_threshold">Seuils</string>
+    <string name="displayText_enter">Saisir une valeur</string>
+    <string name="displayText_invalid_input">Valeur non valide</string>
+    <string name="displayText_reset_general">Réinitialiser les paramètres généraux</string>
+    <string name="displayText_reset_threshold">Réinitialiser les seuils</string>
+    <string name="displayText_reset">Réinitialiser</string>
+    <string name="displayText_kofi">Soutenez-moi sur Ko-fi</string>
+
+    <string name="actionElement_pokestop">Tourner le PokéStop</string>
+    <string name="actionElement_pokemon">Attraper un Pokémon</string>
+    <string name="actionElement_rocket">Tourner un PokéStop Rocket</string>
+    <string name="actionElement_node">Récolter les nœuds</string>
+
+    <string name="config_fast_catch">Capture rapide</string>
+    <string name="config_throw_boost">Boost de lancer</string>
+    <string name="config_fixed_pokeball">Utiliser une position de Poké Ball prédéfinie</string>
+    <string name="config_save_coords">Détecter et sauvegarder la position</string>
+    <string name="config_cycle_interval">Intervalle de cycle (vitesse)</string>
+    <string name="config_wait_timeout">Délai d’attente</string>
+    <string name="config_max_results">Résultats par inférence</string>
+    <string name="config_boost_value">Boost de lancer (%)</string>
+    <string name="config_threshold_classifier">Seuil de classification</string>
+    <string name="config_threshold_detector">Seuil de détection</string>
+    <string name="config_threshold_box">Seuil de détection en rencontre</string>
+    <string name="config_threshold_pokeball">Seuil de détection de la Poké Ball</string>
+    <string name="config_threshold_clickable">Seuil de détection des clics</string>
+    <string name="config_threshold_passenger">Seuil de contournement "passager"</string>
+    <string name="config_auto_correct_rewardscreen">Auto-correction après capture</string>
+    <string name="config_auto_correct_menusscreen">Auto-correction dans les menus</string>
+    <string name="config_gifts">Cadeaux (envoi &amp; ouverture)</string>
+    <string name="config_gift_send">Envoyer des cadeaux</string>
+    <string name="config_gift_open">Ouvrir les cadeaux reçus</string>
+    <string name="config_friendship_guard">Ne jamais monter de niveau d’amitié</string>
+
+    <string name="config_desc_fast_catch">Utilise la méthode de capture rapide. Plus rapide mais peut échouer.</string>
+    <string name="config_desc_throw_boost">Augmente la puissance des lancers en pourcentage. Atteint les Pokémon lointains mais baisse la précision</string>
+    <string name="config_desc_fixed_pokeball">Utilise des coordonnées basées sur la taille de l’écran. Plus rapide mais peut manquer des clics. </string>
+    <string name="config_desc_save_coords">Détecte la position une fois et la sauvegarde</string>
+    <string name="config_desc_cycle_interval">Temps minimum entre les actions</string>
+    <string name="config_desc_wait_timeout">Temps d’attente pour éviter les blocages</string>
+    <string name="config_desc_max_results">Nombre maximum de résultats à évaluer</string>
+    <string name="config_desc_boost_value">Pourcentage appliqué si activé</string>
+    <string name="config_desc_threshold_classifier">Confiance minimale pour classer</string>
+    <string name="config_desc_threshold_detector">Confiance minimale pour détecter sur la carte</string>
+    <string name="config_desc_threshold_box">Confiance minimale pour détecter en rencontre</string>
+    <string name="config_desc_threshold_pokeball">Confiance minimale pour détecter la Poké Ball</string>
+    <string name="config_desc_threshold_clickable">Confiance minimale pour détecter les clics</string>
+    <string name="config_desc_threshold_passenger">Confiance minimale pour les écrans « passager »</string>
+    <string name="config_desc_gifts">Envoie/ouvre automatiquement les cadeaux quotidiens (max 100 envoyés / 30 ouverts par jour)</string>
+    <string name="config_desc_friendship_guard">Bloque toute interaction cadeau qui ferait franchir un niveau d’amitié, pour déclencher la montée de niveau manuellement avec un Œuf chance</string>
+
+    <string name="preferences_key_priority_list" translatable="false">settings_priority_list</string>
+    <string name="preferences_key_fast_catch" translatable="false">settings_fast_catch</string>
+    <string name="preferences_key_fixed_pokeball" translatable="false">settings_fixed_pokeball</string>
+    <string name="preferences_key_throw_boost" translatable="false">settings_throw_boost</string>
+    <string name="preferences_key_save_coords" translatable="false">settings_save_coords</string>
+    <string name="preferences_key_threshold_classifier" translatable="false">settings_threshold_classifier</string>
+    <string name="preferences_key_threshold_detector" translatable="false">settings_threshold_detector</string>
+    <string name="preferences_key_threshold_box" translatable="false">settings_threshold_box</string>
+    <string name="preferences_key_threshold_pokeball" translatable="false">settings_threshold_pokeball</string>
+    <string name="preferences_key_threshold_clickable" translatable="false">settings_threshold_clickable</string>
+    <string name="preferences_key_threshold_passenger" translatable="false">settings_threshold_passenger</string>
+    <string name="preferences_key_cycle_interval" translatable="false">settings_cycle_interval</string>
+    <string name="preferences_key_wait_timeout" translatable="false">settings_wait_timeout</string>
+    <string name="preferences_key_max_results" translatable="false">settings_max_results</string>
+    <string name="preferences_key_boost_value" translatable="false">settings_boost_value</string>
+    <string name="preferences_key_auto_correct_rewardscreen" translatable="false">settings_auto_correct_rewardscreen</string>
+    <string name="preferences_key_auto_correct_menusscreen" translatable="false">settings_auto_correct_menusscreen</string>
+    <string name="preferences_key_pokeball_coords" translatable="false">settings_pokeball_coords</string>
+    <string name="preferences_key_theme" translatable="false">settings_theme</string>
+    <string name="preferences_key_language" translatable="false">settings_language</string>
+    <string name="preferences_key_gifts_enabled" translatable="false">settings_gifts_enabled</string>
+    <string name="preferences_key_gift_send" translatable="false">settings_gift_send</string>
+    <string name="preferences_key_gift_open" translatable="false">settings_gift_open</string>
+    <string name="preferences_key_friendship_guard" translatable="false">settings_friendship_guard</string>
+
+</resources>

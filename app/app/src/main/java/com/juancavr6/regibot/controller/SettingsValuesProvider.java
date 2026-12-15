@@ -44,6 +44,11 @@ public class SettingsValuesProvider {
     public static final boolean AUTO_CORRECT_REWARDSCREEN = true;// Should correct the reward screen score validation
     public static final boolean AUTO_CORRECT_MENUSSCREEN = true;// Should correct the menus screen score validation
 
+    public static final boolean GIFTS_ENABLED = false; // Master toggle for gift send/open automation
+    public static final boolean GIFT_SEND = true; // Send gifts to friends
+    public static final boolean GIFT_OPEN = true; // Open received gifts
+    public static final boolean FRIENDSHIP_GUARD = true; // Never cross a friendship level (keep it for a manual Lucky Egg)
+
     public static final int CATEGORY_GENERAL = 0;
     public static final int CATEGORY_THRESHOLD = 1;
 
@@ -345,6 +350,42 @@ public class SettingsValuesProvider {
         SharedPreferences.Editor editor = sharedPreferences.edit() ;
         editor.putString(context.getString(R.string.preferences_key_pokeball_coords), x+";"+y);
         editor.apply();
+    }
+
+    public boolean shouldGiftsEnabled() {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        return sharedPreferences.getBoolean(context.getString(R.string.preferences_key_gifts_enabled), GIFTS_ENABLED);
+    }
+    public void setGiftsEnabled(boolean enabled) {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        sharedPreferences.edit().putBoolean(context.getString(R.string.preferences_key_gifts_enabled), enabled).apply();
+    }
+
+    public boolean shouldGiftSend() {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        return sharedPreferences.getBoolean(context.getString(R.string.preferences_key_gift_send), GIFT_SEND);
+    }
+    public void setGiftSend(boolean enabled) {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        sharedPreferences.edit().putBoolean(context.getString(R.string.preferences_key_gift_send), enabled).apply();
+    }
+
+    public boolean shouldGiftOpen() {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        return sharedPreferences.getBoolean(context.getString(R.string.preferences_key_gift_open), GIFT_OPEN);
+    }
+    public void setGiftOpen(boolean enabled) {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        sharedPreferences.edit().putBoolean(context.getString(R.string.preferences_key_gift_open), enabled).apply();
+    }
+
+    public boolean shouldFriendshipGuard() {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        return sharedPreferences.getBoolean(context.getString(R.string.preferences_key_friendship_guard), FRIENDSHIP_GUARD);
+    }
+    public void setFriendshipGuard(boolean enabled) {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        sharedPreferences.edit().putBoolean(context.getString(R.string.preferences_key_friendship_guard), enabled).apply();
     }
 
     public float[] getPokeballCoords() {

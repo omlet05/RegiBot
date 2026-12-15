@@ -74,6 +74,8 @@ public class DialogHelper {
 
         if(currentLanguage.equals("es")){
             view.findViewById(R.id.lang_spanish).setAlpha(0.5f);
+        } else if(currentLanguage.equals("fr")){
+            view.findViewById(R.id.lang_french).setAlpha(0.5f);
         } else {
             view.findViewById(R.id.lang_english).setAlpha(0.5f);
         }
@@ -94,6 +96,16 @@ public class DialogHelper {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 LocaleManager localeManager = activity.getSystemService(LocaleManager.class);
                 localeManager.setApplicationLocales(LocaleList.forLanguageTags("es"));
+            }
+            dialog.dismiss();
+        });
+
+        view.findViewById(R.id.lang_french).setOnClickListener(v -> {
+            sharedPref.edit().putString(activity.getString(R.string.preferences_key_language), "fr").apply();
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                LocaleManager localeManager = activity.getSystemService(LocaleManager.class);
+                localeManager.setApplicationLocales(LocaleList.forLanguageTags("fr"));
             }
             dialog.dismiss();
         });

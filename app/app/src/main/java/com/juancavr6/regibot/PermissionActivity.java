@@ -13,6 +13,7 @@ import android.view.accessibility.AccessibilityManager;
 import android.widget.Button;
 import android.widget.ImageView;
 
+import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 
 
@@ -31,6 +32,7 @@ public class PermissionActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
         setContentView(R.layout.activity_permission);
 
         imageViewBack = findViewById(R.id.buttonBack);
@@ -81,8 +83,14 @@ public class PermissionActivity extends AppCompatActivity {
 
         for (AccessibilityServiceInfo enabledService : enabledServices) {
             ServiceInfo enabledServiceInfo = enabledService.getResolveInfo().serviceInfo;
-            if (enabledServiceInfo.packageName.equals(context.getPackageName()) && enabledServiceInfo.name.equals(service.getName()))
-                return true;
+            if (!enabledServiceInfo.packageName.equals(context.getPackageName())) continue;
+            // Le manifest déclare le service avec un nom relatif (".services.ActionService") :
+            // il faut le normaliser en nom qualifié avant comparaison
+            String declaredName = enabledServiceInfo.name;
+            if (declaredName.startsWith(".")) {
+                declaredName = context.getPackageName() + declaredName;
+            }
+            if (declaredName.equals(service.getName())) return true;
         }
 
         return false;

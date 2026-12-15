@@ -97,4 +97,16 @@
     <string name="preferences_key_theme" translatable="false">settings_theme</string>
     <string name="preferences_key_language" translatable="false">settings_language</string>
 
+    <string name="preferences_key_gifts_enabled" translatable="false">settings_gifts_enabled</string>
+    <string name="preferences_key_gift_send" translatable="false">settings_gift_send</string>
+    <string name="preferences_key_gift_open" translatable="false">settings_gift_open</string>
+    <string name="preferences_key_friendship_guard" translatable="false">settings_friendship_guard</string>
+
+    <string name="config_gifts">Gifts (send &amp; open)</string>
+    <string name="config_gift_send">Send gifts</string>
+    <string name="config_gift_open">Open received gifts</string>
+    <string name="config_friendship_guard">Never level up friendship</string>
+    <string name="config_desc_gifts">Automatically send/open daily gifts (100 sent / 30 opened per day max)</string>
+    <string name="config_desc_friendship_guard">Blocks any gift interaction that would cross a friendship level, so you can trigger the level-up manually with a Lucky Egg</string>
+
 </resources>

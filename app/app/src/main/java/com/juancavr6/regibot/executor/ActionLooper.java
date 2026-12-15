@@ -12,6 +12,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 
+import com.juancavr6.regibot.controller.GiftPolicy;
 import com.juancavr6.regibot.controller.SettingsController;
 import com.juancavr6.regibot.ml.ModelHandler;
 import com.juancavr6.regibot.services.ActionService;
@@ -38,6 +39,9 @@ public class ActionLooper implements Runnable {
             model_clickable;
     private ModelHandler.Classifier model_classifier;
     private ModelHandler.Predictor model_predictor;
+    // Détecteur optionnel pour la feature cadeaux (cœurs d'amitié, boutons cadeau).
+    // Si l'asset model_detector_friendship.tflite est absent, la feature est désactivée.
+    private ModelHandler.Detector model_friendship;
 
     //Settings Controller instance
     private final SettingsController controller ;
@@ -108,6 +112,12 @@ public class ActionLooper implements Runnable {
                                     case "menusScreen":
                                         taskMenusScreen();
                                         break;
+                                    case "friendsScreen":
+                                        taskFriendsScreen();
+                                        break;
+                                    case "friendProfileScreen":
+                                        taskFriendProfile();
+                                        break;
                                     default:
                                         service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
                                         break;
@@ -145,6 +155,10 @@ public class ActionLooper implements Runnable {
         model_predictor = ModelHandler.buildPredictor
                 (service,"predictor.tflite");
         CrashLogger.log("Loaded model_predictor");
+        // Optionnel : absent tant que le modèle n'est pas fourni/entraîné
+        model_friendship = ModelHandler.buildDetector
+                (service, "model_detector_friendship.tflite", controller.getMaxResults());
+        CrashLogger.log("Loaded model_friendship: " + (model_friendship != null));
     }
     public void pause(){ this.isPaused=true; }
     public void resume(){ this.isPaused=false; }
@@ -429,6 +443,79 @@ public class ActionLooper implements Runnable {
 
             }
         }, null);
+    }
+
+    /**
+     * Écran de la liste d'amis : ouvre le profil du premier ami ayant un cadeau disponible.
+     */
+    private void taskFriendsScreen() throws InterruptedException {
+        if (!controller.shouldGiftsEnabled()) return;
+        if (model_friendship == null) {
+            Log.w(TAG, "Modèle friendship absent : feature cadeaux inactive");
+            return;
+        }
+        model_friendship.detect(lastScreenShot);
+        int giftIndex = model_friendship.findClassIndex("gift_available", controller.getDetectorThreshold());
+        if (giftIndex > -1) {
+            Log.d(TAG, "Cadeau disponible : ouverture du profil ami");
+            performActionTap(model_friendship.getBoundingBox(giftIndex));
+            synchronized(lock){lock.wait(controller.getWaitTimeout());}
+        }
+    }
+
+    /**
+     * Profil d'un ami : applique la GiftPolicy avant toute interaction cadeau.
+     *
+     * Garde-fou amitié : si l'interaction ferait franchir un palier (cœurs d'amitié),
+     * on ne fait RIEN et on revient en arrière, pour laisser le niveau se déclencher
+     * manuellement avec un Œuf chance (double XP).
+     */
+    private void taskFriendProfile() throws InterruptedException {
+        if (!controller.shouldGiftsEnabled() || model_friendship == null) {
+            service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+            synchronized(lock){lock.wait(controller.getWaitTimeout());}
+            return;
+        }
+        model_friendship.detect(lastScreenShot);
+
+        // Niveau d'amitié = nombre de cœurs remplis (0..4)
+        int hearts = 0;
+        int count = model_friendship.getDetectionList().size();
+        for (int i = 0; i < count; i++) {
+            if ("heart_filled".equals(model_friendship.getClassName(i))) hearts++;
+        }
+        int xpMin = hearts == 0 ? 0 : GiftPolicy.FRIENDSHIP_XP_THRESHOLDS[hearts - 1];
+
+        if (controller.shouldFriendshipGuard()
+                && GiftPolicy.wouldLevelUp(xpMin, GiftPolicy.XP_PER_GIFT_INTERACTION)) {
+            Log.d(TAG, "Garde-fou amitié : palier " + hearts + " protégé (Œuf chance manuel), aucune interaction");
+            service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+            synchronized(lock){lock.wait(controller.getWaitTimeout());}
+            return;
+        }
+
+        // Priorité : ouvrir un cadeau reçu
+        if (controller.shouldGiftOpen() && GiftPolicy.canOpenGift(service)) {
+            int openIdx = model_friendship.findClassIndex("open_gift", controller.getClickableThreshold());
+            if (openIdx > -1) {
+                Log.d(TAG, "Ouverture d'un cadeau reçu");
+                performActionTap(model_friendship.getBoundingBox(openIdx));
+                GiftPolicy.registerGiftOpened(service);
+                synchronized(lock){lock.wait(controller.getWaitTimeout());}
+                return;
+            }
+        }
+
+        // Sinon : envoyer un cadeau
+        if (controller.shouldGiftSend() && GiftPolicy.canSendGift(service)) {
+            int sendIdx = model_friendship.findClassIndex("send_gift", controller.getClickableThreshold());
+            if (sendIdx > -1) {
+                Log.d(TAG, "Envoi d'un cadeau");
+                performActionTap(model_friendship.getBoundingBox(sendIdx));
+                GiftPolicy.registerGiftSent(service);
+                synchronized(lock){lock.wait(controller.getWaitTimeout());}
+            }
+        }
     }
 
     private float[] resolvePokeballCoords() {

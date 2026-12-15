@@ -100,6 +100,8 @@ public class MoreFragment extends Fragment {
 
         if(currentLanguage.equals("es")){
             textViewLanguage.setText("Español");
+        } else if(currentLanguage.equals("fr")){
+            textViewLanguage.setText("Français");
         } else {
             textViewLanguage.setText("English");
         }

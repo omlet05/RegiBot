@@ -267,6 +267,70 @@
                             app:layout_constraintEnd_toEndOf="parent"
                             />
 
+                        <!-- Cadeaux -->
+                        <TextView
+                            android:id="@+id/text5"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/config_gifts"
+                            android:textSize="16sp"
+                            app:layout_constraintTop_toBottomOf="@id/desc4"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/switch5"
+                            android:layout_marginTop="9dp" />
+
+                        <TextView
+                            android:id="@+id/desc5"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/config_desc_gifts"
+                            android:textSize="12sp"
+                            android:textColor="#808080"
+                            app:layout_constraintTop_toBottomOf="@id/text5"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/switch5"
+                            android:layout_marginBottom="19dp" />
+
+                        <androidx.appcompat.widget.SwitchCompat
+                            android:id="@+id/switch5"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:layout_constraintTop_toTopOf="@id/text5"
+                            app:layout_constraintEnd_toEndOf="parent" />
+
+                        <!-- Garde-fou amitié -->
+                        <TextView
+                            android:id="@+id/text6"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/config_friendship_guard"
+                            android:textSize="14sp"
+                            app:layout_constraintTop_toBottomOf="@id/desc5"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/switch6"
+                            android:layout_marginTop="5dp"
+                            android:layout_marginStart="20dp"/>
+
+                        <TextView
+                            android:id="@+id/desc6"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/config_desc_friendship_guard"
+                            android:textSize="12sp"
+                            android:textColor="#808080"
+                            app:layout_constraintTop_toBottomOf="@id/text6"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/switch6"
+                            android:layout_marginBottom="19dp"
+                            android:layout_marginStart="20dp"/>
+
+                        <androidx.appcompat.widget.SwitchCompat
+                            android:id="@+id/switch6"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:layout_constraintTop_toTopOf="@id/text6"
+                            app:layout_constraintEnd_toEndOf="parent" />
+
 
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
