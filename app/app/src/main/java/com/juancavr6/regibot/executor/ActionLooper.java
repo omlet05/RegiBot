@@ -81,13 +81,18 @@ public class ActionLooper implements Runnable {
             isPaused = true;
             while (isRunning){
                 if(!isPaused){
+                    // Boucle résiliente (issue #1 "Stops randomly") : une erreur ne doit pas
+                    // tuer le thread, sinon le bot s'arrête définitivement jusqu'au redémarrage
                     try {
+                        // Recharger les réglages à chaque cycle pour appliquer les changements à chaud
+                        controller.reloadAllValues();
+
                         Thread.sleep(controller.getCycleInterval());
 
                         captureScreen();
                         synchronized(lock){lock.wait(controller.getWaitTimeout());} // Wait for screenshot
 
-                        if(lastScreenShot != null){
+                        if(lastScreenShot != null && model_classifier != null){
 
                             model_classifier.classify(lastScreenShot);
                             Log.d(TAG,"run(): Class  " + model_classifier.getClassName(0) + " " + model_classifier.getScore(0) );
@@ -112,6 +117,9 @@ public class ActionLooper implements Runnable {
                                     case "menusScreen":
                                         taskMenusScreen();
                                         break;
+                                    case "xpProgressScreen":
+                                        taskXpProgressScreen();
+                                        break;
                                     case "friendsScreen":
                                         taskFriendsScreen();
                                         break;
@@ -126,7 +134,11 @@ public class ActionLooper implements Runnable {
                             }
                         }
                     } catch (InterruptedException e) {
-                        throw new RuntimeException(e);
+                        Thread.currentThread().interrupt();
+                    } catch (Throwable t) {
+                        // Ne jamais tuer la boucle : log et on continue au cycle suivant
+                        CrashLogger.logCrash(t);
+                        Log.e(TAG, "Cycle error (ignored, loop continues)", t);
                     }
                 }
             }
@@ -234,11 +246,29 @@ public class ActionLooper implements Runnable {
             int clickableIndex = controller.lookForMatchAtClickable(model_clickable,"clickable");
             Log.d(TAG,clickableIndex + " Finding Clickable:" + model_clickable.getDetectionList());
             if (clickableIndex > -1){
-                Log.d(TAG,"run(): Clickable Found! ");
-                performActionTap(model_clickable.getBoundingBox(clickableIndex));
-                synchronized(lock){lock.wait(controller.getWaitTimeout());}
+                RectF box = model_clickable.getBoundingBox(clickableIndex);
+                // Sécurité (issues #3/#4) : ne jamais cliquer dans la zone basse de l'écran,
+                // où se trouve le bouton "Use a Lucky Egg" de l'écran de progression XP
+                if (box != null && box.centerY() > service.displayHeight * 0.75f) {
+                    Log.d(TAG, "Clickable ignoré (zone bouton Œuf chance)");
+                } else {
+                    Log.d(TAG,"run(): Clickable Found! ");
+                    performActionTap(box);
+                    synchronized(lock){lock.wait(controller.getWaitTimeout());}
+                }
             }
         }else service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+    }
+
+    /**
+     * Écran de progression XP / montée de niveau d'amitié (issues #3 et #4) :
+     * on NE clique JAMAIS sur "Use a Lucky Egg" — on quitte simplement l'écran.
+     * La montée de niveau doit rester manuelle (Œuf chance) ou gérée par la GiftPolicy.
+     */
+    private void taskXpProgressScreen() throws InterruptedException {
+        Log.d(TAG, "Écran de progression XP : on quitte sans toucher à l'Œuf chance");
+        service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+        synchronized(lock){lock.wait(controller.getWaitTimeout());}
     }
 
     private void captureScreen (){

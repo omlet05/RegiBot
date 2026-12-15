@@ -196,7 +196,7 @@
                 app:cardElevation="6dp"
                 app:cardCornerRadius="8dp"
                 android:foreground="?attr/selectableItemBackground"
-                android:tag="https://github.com/Juancavr6/RegiBot/releases"
+                android:tag="https://github.com/omlet05/RegiBot/releases"
                 >
 
                 <LinearLayout

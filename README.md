@@ -3,6 +3,7 @@
 [![Platform](https://img.shields.io/badge/platform-android-green.svg)](http://developer.android.com/index.html)
 [![API](https://img.shields.io/badge/API-30--37-darkgreen.svg?style=flat)](https://developer.android.com/about/versions/17)
 [![16KB](https://img.shields.io/badge/16KB%20page%20size-ready-brightgreen.svg?style=flat)](https://developer.android.com/guide/practices/page-sizes)
+[![Fork](https://img.shields.io/badge/fork-omlet05%2FRegiBot-blue.svg?style=flat)](https://github.com/omlet05/RegiBot)
 [![X](https://img.shields.io/badge/X-@juancavr6-darkblue.svg?style=flat)](http://twitter.com/juancavr6)
 
 ## Introduction
@@ -12,6 +13,7 @@ RegiBot is a tool designed to simulate basic actions in Pokemon GO using compute
 
 
 - [Download APK](https://github.com/omlet05/RegiBot/releases) (Android 17 / API 37 build)
+- [Source code (this fork)](https://github.com/omlet05/RegiBot) — upstream: [Juancavr6/RegiBot](https://github.com/Juancavr6/RegiBot)
 
 <img src="docs/images/demo.gif" alt="Demo gif" width="300">
 
