@@ -61,7 +61,13 @@
     <string name="config_gifts">Cadeaux (envoi &amp; ouverture)</string>
     <string name="config_gift_send">Envoyer des cadeaux</string>
     <string name="config_gift_open">Ouvrir les cadeaux reçus</string>
+    <string name="config_gift_pin">Épingler la carte postale</string>
     <string name="config_friendship_guard">Ne jamais monter de niveau d’amitié</string>
+    <string name="config_rocket_battle">Combats Team GO Rocket</string>
+    <string name="config_rocket_shield_policy">Politique de boucliers</string>
+    <string name="shield_policy_always">Toujours</string>
+    <string name="shield_policy_leaders_only">Chefs &amp; Ronflex</string>
+    <string name="shield_policy_never">Jamais</string>
 
     <string name="config_desc_fast_catch">Utilise la méthode de capture rapide. Plus rapide mais peut échouer.</string>
     <string name="config_desc_throw_boost">Augmente la puissance des lancers en pourcentage. Atteint les Pokémon lointains mais baisse la précision</string>
@@ -79,6 +85,8 @@
     <string name="config_desc_threshold_passenger">Confiance minimale pour les écrans « passager »</string>
     <string name="config_desc_gifts">Envoie/ouvre automatiquement les cadeaux quotidiens (max 100 envoyés / 30 ouverts par jour)</string>
     <string name="config_desc_friendship_guard">Bloque toute interaction cadeau qui ferait franchir un niveau d’amitié, pour déclencher la montée de niveau manuellement avec un Œuf chance</string>
+    <string name="config_desc_rocket_battle">Automatise les dialogues Sbire/Chef, les attaques, le mini-jeu chargé et protège la capture du Pokémon obscur (sans capture rapide)</string>
+    <string name="config_desc_rocket_shield_policy">Quand utiliser un Bouclier Protecteur en combat Rocket</string>
 
     <string name="preferences_key_priority_list" translatable="false">settings_priority_list</string>
     <string name="preferences_key_fast_catch" translatable="false">settings_fast_catch</string>
@@ -103,6 +111,32 @@
     <string name="preferences_key_gifts_enabled" translatable="false">settings_gifts_enabled</string>
     <string name="preferences_key_gift_send" translatable="false">settings_gift_send</string>
     <string name="preferences_key_gift_open" translatable="false">settings_gift_open</string>
+    <string name="preferences_key_gift_pin" translatable="false">settings_gift_pin</string>
     <string name="preferences_key_friendship_guard" translatable="false">settings_friendship_guard</string>
+    <string name="preferences_key_rocket_battle_enabled" translatable="false">settings_rocket_battle_enabled</string>
+    <string name="preferences_key_rocket_shield_policy" translatable="false">settings_rocket_shield_policy</string>
+    <string name="preferences_key_throw_height_pct" translatable="false">settings_throw_height_pct</string>
+    <string name="preferences_key_throw_duration_ms" translatable="false">settings_throw_duration_ms</string>
+    <string name="config_throw_height_pct">Hauteur du lancer (%)</string>
+    <string name="config_desc_throw_height_pct">Hauteur du swipe en % de l’écran (appliqué à chaud)</string>
+    <string name="config_throw_duration_ms">Durée du lancer (ms)</string>
+    <string name="config_desc_throw_duration_ms">Vitesse du swipe en ms (plus bas = plus loin, appliqué à chaud)</string>
+
+    <string name="preferences_key_ball_type" translatable="false">settings_ball_type</string>
+    <string name="preferences_key_berry_type" translatable="false">settings_berry_type</string>
+    <string name="config_ball_type">Type de Poké Ball</string>
+    <string name="config_desc_ball_type">Ball à sélectionner en rencontre (jamais de Master Ball ; ignoré sur Pokémon obscurs)</string>
+    <string name="config_berry_type">Type de Baie</string>
+    <string name="config_desc_berry_type">Baie à donner avant de lancer en rencontre</string>
+    <string name="ball_type_default">Par défaut (actuelle)</string>
+    <string name="ball_type_poke">Poké Ball</string>
+    <string name="ball_type_great">Super Ball</string>
+    <string name="ball_type_ultra">Hyper Ball</string>
+    <string name="berry_type_none">Aucune</string>
+    <string name="berry_type_razz">Baie Framby</string>
+    <string name="berry_type_pinap">Baie Nanana</string>
+    <string name="berry_type_nanab">Baie Nanab</string>
+    <string name="berry_type_golden_razz">Baie Framby dorée</string>
+    <string name="berry_type_silver_pinap">Baie Nanana argentée</string>
 
 </resources>

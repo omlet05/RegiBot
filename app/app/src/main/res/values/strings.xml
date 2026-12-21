@@ -100,13 +100,47 @@
     <string name="preferences_key_gifts_enabled" translatable="false">settings_gifts_enabled</string>
     <string name="preferences_key_gift_send" translatable="false">settings_gift_send</string>
     <string name="preferences_key_gift_open" translatable="false">settings_gift_open</string>
+    <string name="preferences_key_gift_pin" translatable="false">settings_gift_pin</string>
     <string name="preferences_key_friendship_guard" translatable="false">settings_friendship_guard</string>
+    <string name="preferences_key_rocket_battle_enabled" translatable="false">settings_rocket_battle_enabled</string>
+    <string name="preferences_key_rocket_shield_policy" translatable="false">settings_rocket_shield_policy</string>
+    <string name="preferences_key_throw_height_pct" translatable="false">settings_throw_height_pct</string>
+    <string name="preferences_key_throw_duration_ms" translatable="false">settings_throw_duration_ms</string>
+    <string name="config_throw_height_pct">Throw height (%)</string>
+    <string name="config_desc_throw_height_pct">Swipe height as percentage of screen height (live reload)</string>
+    <string name="config_throw_duration_ms">Throw duration (ms)</string>
+    <string name="config_desc_throw_duration_ms">Swipe speed in milliseconds (lower = faster/further, live reload)</string>
 
     <string name="config_gifts">Gifts (send &amp; open)</string>
     <string name="config_gift_send">Send gifts</string>
     <string name="config_gift_open">Open received gifts</string>
+    <string name="config_gift_pin">Pin postcard</string>
     <string name="config_friendship_guard">Never level up friendship</string>
+    <string name="config_rocket_battle">Team GO Rocket battles</string>
+    <string name="config_rocket_shield_policy">Protect Shield policy</string>
     <string name="config_desc_gifts">Automatically send/open daily gifts (100 sent / 30 opened per day max)</string>
     <string name="config_desc_friendship_guard">Blocks any gift interaction that would cross a friendship level, so you can trigger the level-up manually with a Lucky Egg</string>
+    <string name="config_desc_rocket_battle">Automates Grunt/Leader dialogues, battle taps, Charged Moves, and shadow catch protection (no Fast Catch)</string>
+    <string name="config_desc_rocket_shield_policy">When to spend Protect Shields during Rocket battles</string>
+    <string name="shield_policy_always">Always</string>
+    <string name="shield_policy_leaders_only">Leaders &amp; Snorlax</string>
+    <string name="shield_policy_never">Never</string>
+
+    <string name="preferences_key_ball_type" translatable="false">settings_ball_type</string>
+    <string name="preferences_key_berry_type" translatable="false">settings_berry_type</string>
+    <string name="config_ball_type">Poké Ball type</string>
+    <string name="config_desc_ball_type">Ball to select on encounters (never uses Master Ball; ignored on Shadow Pokémon)</string>
+    <string name="config_berry_type">Berry type</string>
+    <string name="config_desc_berry_type">Berry to feed before throwing on encounters</string>
+    <string name="ball_type_default">Default (current)</string>
+    <string name="ball_type_poke">Poké Ball</string>
+    <string name="ball_type_great">Great Ball</string>
+    <string name="ball_type_ultra">Ultra Ball</string>
+    <string name="berry_type_none">None</string>
+    <string name="berry_type_razz">Razz Berry</string>
+    <string name="berry_type_pinap">Pinap Berry</string>
+    <string name="berry_type_nanab">Nanab Berry</string>
+    <string name="berry_type_golden_razz">Golden Razz Berry</string>
+    <string name="berry_type_silver_pinap">Silver Pinap Berry</string>
 
 </resources>

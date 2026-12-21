@@ -13,7 +13,7 @@ public class SettingsController {
     private static SettingsController instance;
     private final SettingsValuesProvider settingsValuesProvider;
 
-    private static final List<String> priorityObjectList = new ArrayList<>();
+    private final List<String> priorityObjectList = new ArrayList<>();
     private List<UIActionElement> UIPriorityList = new ArrayList<>();
 
     private boolean fastCatch;
@@ -25,6 +25,8 @@ public class SettingsController {
     private int waitTimeout ;
     private int maxResults ;
     private float boostValue;
+    private int throwHeightPct;
+    private int throwDurationMs;
 
     private float classifierThreshold ;
     private float detectorThreshold ;
@@ -39,7 +41,12 @@ public class SettingsController {
     private boolean giftsEnabled;
     private boolean giftSend;
     private boolean giftOpen;
+    private boolean giftPinPostcard;
     private boolean friendshipGuard;
+    private boolean rocketBattleEnabled;
+    private TeamRocketPolicy.ShieldPolicy shieldPolicy;
+    private EncounterPolicy.BallType ballType;
+    private EncounterPolicy.BerryType berryType;
 
     private float[] pokeballCoords;
 
@@ -67,6 +74,8 @@ public class SettingsController {
         this.waitTimeout = settingsValuesProvider.getWaitTimeout();
         this.maxResults = settingsValuesProvider.getMaxResults();
         this.boostValue = settingsValuesProvider.getBoostValue();
+        this.throwHeightPct = settingsValuesProvider.getThrowHeightPct();
+        this.throwDurationMs = settingsValuesProvider.getThrowDurationMs();
         this.classifierThreshold = settingsValuesProvider.getClassifierThreshold();
         this.detectorThreshold = settingsValuesProvider.getDetectorThreshold();
         this.boxThreshold = settingsValuesProvider.getBoxThreshold();
@@ -78,7 +87,12 @@ public class SettingsController {
         this.giftsEnabled = settingsValuesProvider.shouldGiftsEnabled();
         this.giftSend = settingsValuesProvider.shouldGiftSend();
         this.giftOpen = settingsValuesProvider.shouldGiftOpen();
+        this.giftPinPostcard = settingsValuesProvider.shouldGiftPinPostcard();
         this.friendshipGuard = settingsValuesProvider.shouldFriendshipGuard();
+        this.rocketBattleEnabled = settingsValuesProvider.shouldRocketBattleEnabled();
+        this.shieldPolicy = settingsValuesProvider.getShieldPolicy();
+        this.ballType = settingsValuesProvider.getBallType();
+        this.berryType = settingsValuesProvider.getBerryType();
         this.pokeballCoords= settingsValuesProvider.getPokeballCoords();
 
         // Initialize the priority list based on the settings
@@ -110,6 +124,10 @@ public class SettingsController {
         }
 
 
+    }
+
+    public List<String> getPriorityObjectList() {
+        return new ArrayList<>(priorityObjectList);
     }
 
     public int lookForMatchAtMap(ModelHandler.Detector detector){
@@ -233,6 +251,13 @@ public class SettingsController {
         this.boostValue = boostValue;
     }
 
+    public int getThrowHeightPct() {
+        return throwHeightPct;
+    }
+    public int getThrowDurationMs() {
+        return throwDurationMs;
+    }
+
     public float getClassifierThreshold() {
         return classifierThreshold;
     }
@@ -313,12 +338,52 @@ public class SettingsController {
         settingsValuesProvider.setGiftOpen(enabled);
     }
 
+    public boolean shouldGiftPinPostcard() {
+        return giftPinPostcard;
+    }
+    public void setGiftPinPostcard(boolean enabled) {
+        this.giftPinPostcard = enabled;
+        settingsValuesProvider.setGiftPinPostcard(enabled);
+    }
+
     public boolean shouldFriendshipGuard() {
         return friendshipGuard;
     }
     public void setFriendshipGuard(boolean enabled) {
         this.friendshipGuard = enabled;
         settingsValuesProvider.setFriendshipGuard(enabled);
+    }
+
+    public boolean shouldRocketBattleEnabled() {
+        return rocketBattleEnabled;
+    }
+    public void setRocketBattleEnabled(boolean enabled) {
+        this.rocketBattleEnabled = enabled;
+        settingsValuesProvider.setRocketBattleEnabled(enabled);
+    }
+
+    public TeamRocketPolicy.ShieldPolicy getShieldPolicy() {
+        return shieldPolicy;
+    }
+    public void setShieldPolicy(TeamRocketPolicy.ShieldPolicy policy) {
+        this.shieldPolicy = policy != null ? policy : TeamRocketPolicy.ShieldPolicy.ALWAYS;
+        settingsValuesProvider.setShieldPolicy(this.shieldPolicy);
+    }
+
+    public EncounterPolicy.BallType getBallType() {
+        return ballType != null ? ballType : EncounterPolicy.BallType.DEFAULT;
+    }
+    public void setBallType(EncounterPolicy.BallType ballType) {
+        this.ballType = ballType != null ? ballType : EncounterPolicy.BallType.DEFAULT;
+        settingsValuesProvider.setBallType(this.ballType);
+    }
+
+    public EncounterPolicy.BerryType getBerryType() {
+        return berryType != null ? berryType : EncounterPolicy.BerryType.NONE;
+    }
+    public void setBerryType(EncounterPolicy.BerryType berryType) {
+        this.berryType = berryType != null ? berryType : EncounterPolicy.BerryType.NONE;
+        settingsValuesProvider.setBerryType(this.berryType);
     }
 
 }

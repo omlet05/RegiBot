@@ -1,0 +1,9 @@
+eggScreen
+encounterScreen
+friendProfileScreen
+friendsScreen
+mapScreen
+menusScreen
+pokestopScreen
+rewardScreen
+xpProgressScreen

@@ -32,6 +32,7 @@ public class FloatingMenuService extends Service implements View.OnClickListener
     Callbacks fragment;
 
     private boolean isRunning = false;
+    private boolean modelsReady = false;
 
     private WindowManager mWindowManager;
     private View myFloatingView;
@@ -45,7 +46,11 @@ public class FloatingMenuService extends Service implements View.OnClickListener
         @Override
         public void onReceive(Context context, Intent intent) {
             if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
-                fragment.updateClient(false);
+                if (fragment != null) {
+                    fragment.updateClient(false);
+                } else {
+                    stopSelf();
+                }
             }
         }
     };
@@ -70,15 +75,9 @@ public class FloatingMenuService extends Service implements View.OnClickListener
     public int onStartCommand(Intent intent, int flags, int startId) {
 
         if( loader != null && intent != null && intent.getBooleanExtra("loadedNotification", false)) {
-            loader.setVisibility(View.GONE);
-            mainButton.setVisibility(View.VISIBLE);
-            destroyButton.setVisibility(View.VISIBLE);
-
-            fragment.updateClient(true);
-            Toast.makeText(this, getString(R.string.displayText_ready), Toast.LENGTH_SHORT).show();
-
+            onModelsLoaded();
         }
-        else{
+        else if (myFloatingView == null) {
             //getting the widget layout from xml using layout inflater
             myFloatingView = LayoutInflater.from(this).inflate(R.layout.floating_menu, null);
 
@@ -91,9 +90,13 @@ public class FloatingMenuService extends Service implements View.OnClickListener
                     WindowManager.LayoutParams.WRAP_CONTENT,
                     WindowManager.LayoutParams.WRAP_CONTENT,
                     layout_parms,
-                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                            | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                            | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
                     PixelFormat.TRANSLUCENT);
-            params.gravity = Gravity.TOP;
+            params.gravity = Gravity.TOP | Gravity.START;
+            params.x = 24;
+            params.y = 320; // Below MOI / AMIS / SOCIAL tabs so it doesn't cover navigation
 
             //getting windows services and adding the floating view to it
             mWindowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
@@ -121,9 +124,11 @@ public class FloatingMenuService extends Service implements View.OnClickListener
 
                         case MotionEvent.ACTION_MOVE:
                             //this code is helping the widget to move around the screen with fingers
-                            params.x = initialX + (int) (event.getRawX() - initialTouchX);
-                            params.y = initialY + (int) (event.getRawY() - initialTouchY);
-                            mWindowManager.updateViewLayout(myFloatingView, params);
+                            if (myFloatingView != null && myFloatingView.isAttachedToWindow()) {
+                                params.x = initialX + (int) (event.getRawX() - initialTouchX);
+                                params.y = initialY + (int) (event.getRawY() - initialTouchY);
+                                mWindowManager.updateViewLayout(myFloatingView, params);
+                            }
                             return true;
                     }
                     return false;
@@ -137,6 +142,9 @@ public class FloatingMenuService extends Service implements View.OnClickListener
             mainButton.setOnClickListener(this);
             destroyButton = myFloatingView.findViewById(R.id.destroy);
             destroyButton.setOnClickListener(this);
+            if (modelsReady) {
+                onModelsLoaded();
+            }
         }
 
            return START_NOT_STICKY;
@@ -164,7 +172,11 @@ public class FloatingMenuService extends Service implements View.OnClickListener
             }
         } else if (id == R.id.destroy) {
             isRunning = false;
-            fragment.updateClient(false);
+            if (fragment != null) {
+                fragment.updateClient(false);
+            } else {
+                stopSelf();
+            }
         }
     }
 
@@ -177,11 +189,17 @@ public class FloatingMenuService extends Service implements View.OnClickListener
         }
 
         super.onDestroy();
-        mWindowManager.removeView(myFloatingView);
-        unregisterReceiver(screenReceiver);
+        if (mWindowManager != null && myFloatingView != null && myFloatingView.isAttachedToWindow()) {
+            mWindowManager.removeView(myFloatingView);
+        }
+        try {
+            unregisterReceiver(screenReceiver);
+        } catch (IllegalArgumentException ignored) {
+        }
     }
 
     public void onModelsLoaded() {
+        modelsReady = true;
         if (loader != null) {
             loader.setVisibility(View.GONE);
             mainButton.setVisibility(View.VISIBLE);

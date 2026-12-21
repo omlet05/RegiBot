@@ -46,6 +46,26 @@
             app:showSeekBarValue="true"
             app:seekBarIncrement="1"/>
 
+        <SeekBarPreference
+            android:key="@string/preferences_key_throw_height_pct"
+            android:title="@string/config_throw_height_pct"
+            android:summary="@string/config_desc_throw_height_pct"
+            android:defaultValue="54"
+            app:min="20"
+            android:max="80"
+            app:showSeekBarValue="true"
+            app:seekBarIncrement="1"/>
+
+        <SeekBarPreference
+            android:key="@string/preferences_key_throw_duration_ms"
+            android:title="@string/config_throw_duration_ms"
+            android:summary="@string/config_desc_throw_duration_ms"
+            android:defaultValue="180"
+            app:min="100"
+            android:max="600"
+            app:showSeekBarValue="true"
+            app:seekBarIncrement="10"/>
+
         <Preference
             android:key="reset_general"
             android:title="@string/displayText_reset_general"

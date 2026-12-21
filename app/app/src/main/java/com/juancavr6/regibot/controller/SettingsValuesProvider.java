@@ -32,6 +32,8 @@ public class SettingsValuesProvider {
     public static final int WAIT_TIMEOUT = 5000;// Max thread wait time
     public static final int MAX_RESULTS = 10; // Max number of results in one detection
     public static final float BOOST_VALUE = 0.2f; // Percentage of boost to apply to the throw
+    public static final int THROW_HEIGHT_PCT = 54; // Proven bullseye on Pixel 10 Pro XL (1080x2404)
+    public static final int THROW_DURATION_MS = 180; // Proven bullseye on Pixel 10 Pro XL (1080x2404)
 
     public static final float THRESHOLD_CLASSIFIER = 0.5f;// Minimun score to take class as valid
     public static final float THRESHOLD_DETECTOR = 0.2f;// Minimun score to take object as valid
@@ -47,7 +49,12 @@ public class SettingsValuesProvider {
     public static final boolean GIFTS_ENABLED = false; // Master toggle for gift send/open automation
     public static final boolean GIFT_SEND = true; // Send gifts to friends
     public static final boolean GIFT_OPEN = true; // Open received gifts
+    public static final boolean GIFT_PIN_POSTCARD = true; // Pin postcard before sending/opening
     public static final boolean FRIENDSHIP_GUARD = true; // Never cross a friendship level (keep it for a manual Lucky Egg)
+    public static final boolean ROCKET_BATTLE_ENABLED = false; // Master toggle for Team GO Rocket battle automation
+    public static final String ROCKET_SHIELD_POLICY = TeamRocketPolicy.ShieldPolicy.ALWAYS.name();
+    public static final String ENCOUNTER_BALL_TYPE = EncounterPolicy.BallType.DEFAULT.name();
+    public static final String ENCOUNTER_BERRY_TYPE = EncounterPolicy.BerryType.NONE.name();
 
     public static final int CATEGORY_GENERAL = 0;
     public static final int CATEGORY_THRESHOLD = 1;
@@ -79,6 +86,8 @@ public class SettingsValuesProvider {
                 setWaitTimeout(WAIT_TIMEOUT);
                 setMaxResults(MAX_RESULTS);
                 setBoostValue(BOOST_VALUE);
+                setThrowHeightPct(THROW_HEIGHT_PCT);
+                setThrowDurationMs(THROW_DURATION_MS);
                 break;
 
             case CATEGORY_THRESHOLD:
@@ -230,6 +239,24 @@ public class SettingsValuesProvider {
         editor.apply();
     }
 
+    public int getThrowHeightPct() {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        return sharedPreferences.getInt(context.getString(R.string.preferences_key_throw_height_pct), THROW_HEIGHT_PCT);
+    }
+    public void setThrowHeightPct(int pct) {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        sharedPreferences.edit().putInt(context.getString(R.string.preferences_key_throw_height_pct), pct).apply();
+    }
+
+    public int getThrowDurationMs() {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        return sharedPreferences.getInt(context.getString(R.string.preferences_key_throw_duration_ms), THROW_DURATION_MS);
+    }
+    public void setThrowDurationMs(int ms) {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        sharedPreferences.edit().putInt(context.getString(R.string.preferences_key_throw_duration_ms), ms).apply();
+    }
+
     public float getClassifierThreshold() {
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
 
@@ -379,6 +406,15 @@ public class SettingsValuesProvider {
         sharedPreferences.edit().putBoolean(context.getString(R.string.preferences_key_gift_open), enabled).apply();
     }
 
+    public boolean shouldGiftPinPostcard() {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        return sharedPreferences.getBoolean(context.getString(R.string.preferences_key_gift_pin), GIFT_PIN_POSTCARD);
+    }
+    public void setGiftPinPostcard(boolean enabled) {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        sharedPreferences.edit().putBoolean(context.getString(R.string.preferences_key_gift_pin), enabled).apply();
+    }
+
     public boolean shouldFriendshipGuard() {
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
         return sharedPreferences.getBoolean(context.getString(R.string.preferences_key_friendship_guard), FRIENDSHIP_GUARD);
@@ -386,6 +422,52 @@ public class SettingsValuesProvider {
     public void setFriendshipGuard(boolean enabled) {
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
         sharedPreferences.edit().putBoolean(context.getString(R.string.preferences_key_friendship_guard), enabled).apply();
+    }
+
+    public boolean shouldRocketBattleEnabled() {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        return sharedPreferences.getBoolean(context.getString(R.string.preferences_key_rocket_battle_enabled), ROCKET_BATTLE_ENABLED);
+    }
+    public void setRocketBattleEnabled(boolean enabled) {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        sharedPreferences.edit().putBoolean(context.getString(R.string.preferences_key_rocket_battle_enabled), enabled).apply();
+    }
+
+    public TeamRocketPolicy.ShieldPolicy getShieldPolicy() {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        String raw = sharedPreferences.getString(context.getString(R.string.preferences_key_rocket_shield_policy), ROCKET_SHIELD_POLICY);
+        try {
+            return TeamRocketPolicy.ShieldPolicy.valueOf(raw);
+        } catch (IllegalArgumentException | NullPointerException e) {
+            return TeamRocketPolicy.ShieldPolicy.ALWAYS;
+        }
+    }
+    public void setShieldPolicy(TeamRocketPolicy.ShieldPolicy policy) {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        TeamRocketPolicy.ShieldPolicy safe = policy != null ? policy : TeamRocketPolicy.ShieldPolicy.ALWAYS;
+        sharedPreferences.edit().putString(context.getString(R.string.preferences_key_rocket_shield_policy), safe.name()).apply();
+    }
+
+    public EncounterPolicy.BallType getBallType() {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        String raw = sharedPreferences.getString(context.getString(R.string.preferences_key_ball_type), ENCOUNTER_BALL_TYPE);
+        return EncounterPolicy.parseBallType(raw);
+    }
+    public void setBallType(EncounterPolicy.BallType ballType) {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        EncounterPolicy.BallType safe = ballType != null ? ballType : EncounterPolicy.BallType.DEFAULT;
+        sharedPreferences.edit().putString(context.getString(R.string.preferences_key_ball_type), safe.name()).apply();
+    }
+
+    public EncounterPolicy.BerryType getBerryType() {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        String raw = sharedPreferences.getString(context.getString(R.string.preferences_key_berry_type), ENCOUNTER_BERRY_TYPE);
+        return EncounterPolicy.parseBerryType(raw);
+    }
+    public void setBerryType(EncounterPolicy.BerryType berryType) {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        EncounterPolicy.BerryType safe = berryType != null ? berryType : EncounterPolicy.BerryType.NONE;
+        sharedPreferences.edit().putString(context.getString(R.string.preferences_key_berry_type), safe.name()).apply();
     }
 
     public float[] getPokeballCoords() {

@@ -56,29 +56,8 @@ public class ActionService extends AccessibilityService {
                 return START_STICKY;
             }
 
-            if(action.equals("play") ){
-
-                getScreenSize(); // Initialize width, height and dpi
-
-                if(actionLoop == null) actionLoop = new ActionLooper(this);
-                actionLoopThread = new Thread(actionLoop);
-                actionLoopThread.start();
-            }
-            else if(action.equals("pause")){ //Put loop thread on pause, not service
-                Log.d(TAG, "onStartCommand(): Action Pause");
-                if(actionLoopThread != null) {
-                    actionLoop.pause();
-                }
-            }
-            else if(action.equals("resume")){
-                Log.d(TAG, "onStartCommand(): Action Resume");
-                if(actionLoopThread != null) {
-                    actionLoop.resume();
-                }
-            }
-            else if(action.equals("destroy")){
-                Log.d(TAG, "onStartCommand(): Action Destroy");
-                actionLoop.stop();
+            if(action.equals("play") || action.equals("pause") || action.equals("resume") || action.equals("destroy")){
+                handleAction(action);
             }
         }
         return START_STICKY;
@@ -109,20 +88,36 @@ public class ActionService extends AccessibilityService {
 
     @Override
     public void onDestroy() {
+        handleAction("destroy");
         instance = null;
         super.onDestroy();
         Log.d(TAG,"onDestroy(): stopping self");
     }
 
-    public void handleAction(String action) {
+    public synchronized void handleAction(String action) {
         Log.d(TAG, "handleAction(): Action received: " + action);
         if (action == null) return;
 
         if (action.equals("play")) {
             getScreenSize(); // Initialize width, height and dpi
 
-            if (actionLoop == null) actionLoop = new ActionLooper(this);
-            actionLoopThread = new Thread(actionLoop);
+            if (actionLoop == null) {
+                actionLoop = new ActionLooper(this);
+            }
+            // Empêcher le lancement de 2 threads concurrents sur les mêmes modèles LiteRT
+            if (actionLoopThread != null && actionLoopThread.isAlive()) {
+                Log.w(TAG, "handleAction(play): ActionLooper thread already alive, reusing it");
+                actionLoop.pause();
+                if (FloatingMenuService.instance != null) {
+                    mainHandler.post(() -> {
+                        if (FloatingMenuService.instance != null) {
+                            FloatingMenuService.instance.onModelsLoaded();
+                        }
+                    });
+                }
+                return;
+            }
+            actionLoopThread = new Thread(actionLoop, "RegiBot-ActionLooper");
             actionLoopThread.start();
         } else if (action.equals("pause")) { // Put loop thread on pause, not service
             Log.d(TAG, "handleAction(): Action Pause");
@@ -138,6 +133,10 @@ public class ActionService extends AccessibilityService {
             Log.d(TAG, "handleAction(): Action Destroy");
             if (actionLoop != null) {
                 actionLoop.stop();
+            }
+            if (actionLoopThread != null) {
+                actionLoopThread.interrupt();
+                actionLoopThread = null;
             }
         }
     }

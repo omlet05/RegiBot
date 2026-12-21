@@ -13,21 +13,20 @@ public class CustomUtils {
 
     // Checks if a point (x, y) is within a valid section for a Pokeball
     public static boolean isValidSectionForPokeball(float x , float y , int displayWidth, int displayHeight) {
-        int invalidSection = 200;
+        int validBandHeight = Math.max(200, Math.round(displayHeight * 0.18f));
 
         int limitLeft = displayWidth / 4;
         int limitRight = displayWidth * 3 / 4;
-        int limitTop = displayHeight - invalidSection;
+        int limitTop = displayHeight - validBandHeight;
 
         Rect validSection = new Rect(limitLeft, limitTop, limitRight, displayHeight);
-
 
         return validSection.contains((int) x, (int) y);
     }
 
-    // Checks if a point (x, y) is within a valid section for a tap
+    // Checks if a point (x, y) is within a valid section for a tap (only guards bottom nav gesture bar)
     public static boolean isValidSectionForTap(float x , float y , int displayWidth, int displayHeight) {
-        int invalidSection = Math.round(displayHeight*0.1f);
+        int invalidSection = Math.round(displayHeight * 0.045f);
 
         int limitTop = displayHeight - invalidSection;
 

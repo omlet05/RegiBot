@@ -267,6 +267,72 @@
                             app:layout_constraintEnd_toEndOf="parent"
                             />
 
+                        <!-- Choix de Poké Ball -->
+                        <TextView
+                            android:id="@+id/textBallType"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/config_ball_type"
+                            android:textSize="16sp"
+                            app:layout_constraintTop_toBottomOf="@id/desc4"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/spinnerBallType"
+                            android:layout_marginTop="9dp"
+                            android:layout_marginEnd="8dp" />
+
+                        <TextView
+                            android:id="@+id/descBallType"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/config_desc_ball_type"
+                            android:textSize="12sp"
+                            android:textColor="#808080"
+                            app:layout_constraintTop_toBottomOf="@id/textBallType"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/spinnerBallType"
+                            android:layout_marginBottom="14dp"
+                            android:layout_marginEnd="8dp" />
+
+                        <Spinner
+                            android:id="@+id/spinnerBallType"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:layout_constraintTop_toTopOf="@id/textBallType"
+                            app:layout_constraintEnd_toEndOf="parent" />
+
+                        <!-- Choix de Baie -->
+                        <TextView
+                            android:id="@+id/textBerryType"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/config_berry_type"
+                            android:textSize="16sp"
+                            app:layout_constraintTop_toBottomOf="@id/descBallType"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/spinnerBerryType"
+                            android:layout_marginTop="9dp"
+                            android:layout_marginEnd="8dp" />
+
+                        <TextView
+                            android:id="@+id/descBerryType"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/config_desc_berry_type"
+                            android:textSize="12sp"
+                            android:textColor="#808080"
+                            app:layout_constraintTop_toBottomOf="@id/textBerryType"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/spinnerBerryType"
+                            android:layout_marginBottom="19dp"
+                            android:layout_marginEnd="8dp" />
+
+                        <Spinner
+                            android:id="@+id/spinnerBerryType"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:layout_constraintTop_toTopOf="@id/textBerryType"
+                            app:layout_constraintEnd_toEndOf="parent" />
+
                         <!-- Cadeaux -->
                         <TextView
                             android:id="@+id/text5"
@@ -274,7 +340,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/config_gifts"
                             android:textSize="16sp"
-                            app:layout_constraintTop_toBottomOf="@id/desc4"
+                            app:layout_constraintTop_toBottomOf="@id/descBerryType"
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintEnd_toStartOf="@id/switch5"
                             android:layout_marginTop="9dp" />
@@ -298,6 +364,64 @@
                             app:layout_constraintTop_toTopOf="@id/text5"
                             app:layout_constraintEnd_toEndOf="parent" />
 
+                        <!-- Sous-options cadeaux -->
+                        <TextView
+                            android:id="@+id/textGiftOpen"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/config_gift_open"
+                            android:textSize="14sp"
+                            app:layout_constraintTop_toBottomOf="@id/desc5"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/switchGiftOpen"
+                            android:layout_marginTop="5dp"
+                            android:layout_marginStart="20dp"/>
+
+                        <androidx.appcompat.widget.SwitchCompat
+                            android:id="@+id/switchGiftOpen"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:layout_constraintTop_toTopOf="@id/textGiftOpen"
+                            app:layout_constraintEnd_toEndOf="parent" />
+
+                        <TextView
+                            android:id="@+id/textGiftSend"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/config_gift_send"
+                            android:textSize="14sp"
+                            app:layout_constraintTop_toBottomOf="@id/switchGiftOpen"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/switchGiftSend"
+                            android:layout_marginTop="5dp"
+                            android:layout_marginStart="20dp"/>
+
+                        <androidx.appcompat.widget.SwitchCompat
+                            android:id="@+id/switchGiftSend"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:layout_constraintTop_toTopOf="@id/textGiftSend"
+                            app:layout_constraintEnd_toEndOf="parent" />
+
+                        <TextView
+                            android:id="@+id/textGiftPin"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/config_gift_pin"
+                            android:textSize="14sp"
+                            app:layout_constraintTop_toBottomOf="@id/switchGiftSend"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/switchGiftPin"
+                            android:layout_marginTop="5dp"
+                            android:layout_marginStart="20dp"/>
+
+                        <androidx.appcompat.widget.SwitchCompat
+                            android:id="@+id/switchGiftPin"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:layout_constraintTop_toTopOf="@id/textGiftPin"
+                            app:layout_constraintEnd_toEndOf="parent" />
+
                         <!-- Garde-fou amitié -->
                         <TextView
                             android:id="@+id/text6"
@@ -305,7 +429,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/config_friendship_guard"
                             android:textSize="14sp"
-                            app:layout_constraintTop_toBottomOf="@id/desc5"
+                            app:layout_constraintTop_toBottomOf="@id/switchGiftPin"
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintEnd_toStartOf="@id/switch6"
                             android:layout_marginTop="5dp"
@@ -329,6 +453,72 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             app:layout_constraintTop_toTopOf="@id/text6"
+                            app:layout_constraintEnd_toEndOf="parent" />
+
+                        <!-- Combats Team GO Rocket -->
+                        <TextView
+                            android:id="@+id/text7"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/config_rocket_battle"
+                            android:textSize="16sp"
+                            app:layout_constraintTop_toBottomOf="@id/desc6"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/switch7"
+                            android:layout_marginTop="9dp" />
+
+                        <TextView
+                            android:id="@+id/desc7"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/config_desc_rocket_battle"
+                            android:textSize="12sp"
+                            android:textColor="#808080"
+                            app:layout_constraintTop_toBottomOf="@id/text7"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/switch7"
+                            android:layout_marginBottom="19dp" />
+
+                        <androidx.appcompat.widget.SwitchCompat
+                            android:id="@+id/switch7"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:layout_constraintTop_toTopOf="@id/text7"
+                            app:layout_constraintEnd_toEndOf="parent" />
+
+                        <!-- Politique de boucliers Rocket -->
+                        <TextView
+                            android:id="@+id/text8"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/config_rocket_shield_policy"
+                            android:textSize="14sp"
+                            app:layout_constraintTop_toBottomOf="@id/desc7"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/spinner8"
+                            android:layout_marginTop="5dp"
+                            android:layout_marginStart="20dp"
+                            android:layout_marginEnd="8dp" />
+
+                        <TextView
+                            android:id="@+id/desc8"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/config_desc_rocket_shield_policy"
+                            android:textSize="12sp"
+                            android:textColor="#808080"
+                            app:layout_constraintTop_toBottomOf="@id/text8"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/spinner8"
+                            android:layout_marginBottom="19dp"
+                            android:layout_marginStart="20dp"
+                            android:layout_marginEnd="8dp" />
+
+                        <Spinner
+                            android:id="@+id/spinner8"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:layout_constraintTop_toTopOf="@id/text8"
                             app:layout_constraintEnd_toEndOf="parent" />
 
 

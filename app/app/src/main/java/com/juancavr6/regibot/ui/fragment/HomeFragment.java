@@ -26,13 +26,18 @@ import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.ImageView;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import com.google.android.material.card.MaterialCardView;
 import com.juancavr6.regibot.R;
+import com.juancavr6.regibot.controller.EncounterPolicy;
 import com.juancavr6.regibot.controller.SettingsController;
+import com.juancavr6.regibot.controller.TeamRocketPolicy;
 import com.juancavr6.regibot.services.ActionService;
 import com.juancavr6.regibot.services.FloatingMenuService;
 import com.juancavr6.regibot.ui.adapter.RecyclerAdapterMenuPriority;
@@ -48,6 +53,7 @@ public class HomeFragment extends Fragment implements FloatingMenuService.Callba
     private Intent actionServiceIntent;
     private FloatingMenuService fmService;
     private Boolean isRunning = false;
+    private boolean isServiceBound = false;
     private SettingsController controller;
 
 
@@ -58,7 +64,8 @@ public class HomeFragment extends Fragment implements FloatingMenuService.Callba
     private RecyclerView recycler_priority;
     private RecyclerView.LayoutManager layoutManager_recycler;
     private RecyclerAdapterMenuPriority adapter_priority;
-    private SwitchCompat switch_fastCatch,switch_fixed, switch_throwBoost,switch_saveCoords, switch_gifts, switch_friendshipGuard;
+    private SwitchCompat switch_fastCatch,switch_fixed, switch_throwBoost,switch_saveCoords, switch_gifts, switch_giftOpen, switch_giftSend, switch_giftPin, switch_friendshipGuard, switch_rocketBattle;
+    private Spinner spinner_shieldPolicy, spinner_ballType, spinner_berryType;
     private MaterialCardView kofiImage;
 
     @Override
@@ -131,8 +138,14 @@ public class HomeFragment extends Fragment implements FloatingMenuService.Callba
             mainButton.setClickable(true);
         }
         else{ // Stopping the service
-            context.unbindService(mConnection);
+            if (isServiceBound) {
+                isServiceBound = false;
+                try {
+                    context.unbindService(mConnection);
+                } catch (IllegalArgumentException ignored) {}
+            }
             context.stopService(floatMenuServiceIntent);
+            mainButton.setClickable(true);
             updateMainButton();
         }
 
@@ -153,7 +166,14 @@ public class HomeFragment extends Fragment implements FloatingMenuService.Callba
         switch_fixed = root.findViewById(R.id.switch3);
         switch_saveCoords = root.findViewById(R.id.switch4);
         switch_gifts = root.findViewById(R.id.switch5);
+        switch_giftOpen = root.findViewById(R.id.switchGiftOpen);
+        switch_giftSend = root.findViewById(R.id.switchGiftSend);
+        switch_giftPin = root.findViewById(R.id.switchGiftPin);
         switch_friendshipGuard = root.findViewById(R.id.switch6);
+        switch_rocketBattle = root.findViewById(R.id.switch7);
+        spinner_shieldPolicy = root.findViewById(R.id.spinner8);
+        spinner_ballType = root.findViewById(R.id.spinnerBallType);
+        spinner_berryType = root.findViewById(R.id.spinnerBerryType);
 
 
         if(controller.shouldFastCatch())
@@ -165,10 +185,54 @@ public class HomeFragment extends Fragment implements FloatingMenuService.Callba
             switch_saveCoords.setEnabled(false);
         }else if(controller.shouldSaveCoords())
             switch_saveCoords.setChecked(true);
-        if(controller.shouldGiftsEnabled())
-            switch_gifts.setChecked(true);
+        boolean giftsOn = controller.shouldGiftsEnabled();
+        switch_gifts.setChecked(giftsOn);
+        switch_giftOpen.setChecked(controller.shouldGiftOpen());
+        switch_giftSend.setChecked(controller.shouldGiftSend());
+        switch_giftPin.setChecked(controller.shouldGiftPinPostcard());
+        switch_giftOpen.setEnabled(giftsOn);
+        switch_giftSend.setEnabled(giftsOn);
+        switch_giftPin.setEnabled(giftsOn);
+        switch_friendshipGuard.setEnabled(giftsOn);
         if(controller.shouldFriendshipGuard())
             switch_friendshipGuard.setChecked(true);
+        if(controller.shouldRocketBattleEnabled())
+            switch_rocketBattle.setChecked(true);
+
+        String[] shieldLabels = new String[]{
+                getString(R.string.shield_policy_always),
+                getString(R.string.shield_policy_leaders_only),
+                getString(R.string.shield_policy_never)
+        };
+        ArrayAdapter<String> shieldAdapter = new ArrayAdapter<>(context, android.R.layout.simple_spinner_item, shieldLabels);
+        shieldAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinner_shieldPolicy.setAdapter(shieldAdapter);
+        spinner_shieldPolicy.setSelection(controller.getShieldPolicy().ordinal(), false);
+        spinner_shieldPolicy.setEnabled(controller.shouldRocketBattleEnabled());
+
+        String[] ballLabels = new String[]{
+                getString(R.string.ball_type_default),
+                getString(R.string.ball_type_poke),
+                getString(R.string.ball_type_great),
+                getString(R.string.ball_type_ultra)
+        };
+        ArrayAdapter<String> ballAdapter = new ArrayAdapter<>(context, android.R.layout.simple_spinner_item, ballLabels);
+        ballAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinner_ballType.setAdapter(ballAdapter);
+        spinner_ballType.setSelection(controller.getBallType().ordinal(), false);
+
+        String[] berryLabels = new String[]{
+                getString(R.string.berry_type_none),
+                getString(R.string.berry_type_razz),
+                getString(R.string.berry_type_pinap),
+                getString(R.string.berry_type_nanab),
+                getString(R.string.berry_type_golden_razz),
+                getString(R.string.berry_type_silver_pinap)
+        };
+        ArrayAdapter<String> berryAdapter = new ArrayAdapter<>(context, android.R.layout.simple_spinner_item, berryLabels);
+        berryAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinner_berryType.setAdapter(berryAdapter);
+        spinner_berryType.setSelection(controller.getBerryType().ordinal(), false);
 
 
 
@@ -190,14 +254,13 @@ public class HomeFragment extends Fragment implements FloatingMenuService.Callba
                         updateClient(false);
                     }
                     else{
-                        context.bindService(floatMenuServiceIntent,mConnection,Context.BIND_AUTO_CREATE);
-                        context.startService(floatMenuServiceIntent);
-
-                        if (ActionService.instance != null) {
-                            ActionService.instance.handleAction("play");
-                        } else {
+                        if (ActionService.instance == null) {
                             Toast.makeText(context, "Accessibility Service not running", Toast.LENGTH_SHORT).show();
+                            return;
                         }
+                        isServiceBound = context.bindService(floatMenuServiceIntent,mConnection,Context.BIND_AUTO_CREATE);
+                        context.startService(floatMenuServiceIntent);
+                        ActionService.instance.handleAction("play");
 
                         launchPokemonGoApp();
                         isRunning = true;
@@ -232,9 +295,62 @@ public class HomeFragment extends Fragment implements FloatingMenuService.Callba
         });
         switch_gifts.setOnCheckedChangeListener((buttonView, isChecked) -> {
             controller.setGiftsEnabled(isChecked);
+            switch_giftOpen.setEnabled(isChecked);
+            switch_giftSend.setEnabled(isChecked);
+            switch_giftPin.setEnabled(isChecked);
+            switch_friendshipGuard.setEnabled(isChecked);
+        });
+        switch_giftOpen.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            controller.setGiftOpen(isChecked);
+        });
+        switch_giftSend.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            controller.setGiftSend(isChecked);
+        });
+        switch_giftPin.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            controller.setGiftPinPostcard(isChecked);
         });
         switch_friendshipGuard.setOnCheckedChangeListener((buttonView, isChecked) -> {
             controller.setFriendshipGuard(isChecked);
+        });
+        switch_rocketBattle.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            controller.setRocketBattleEnabled(isChecked);
+            spinner_shieldPolicy.setEnabled(isChecked);
+        });
+        spinner_shieldPolicy.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                TeamRocketPolicy.ShieldPolicy[] policies = TeamRocketPolicy.ShieldPolicy.values();
+                if (position >= 0 && position < policies.length && policies[position] != controller.getShieldPolicy()) {
+                    controller.setShieldPolicy(policies[position]);
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+        spinner_ballType.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                EncounterPolicy.BallType[] vals = EncounterPolicy.BallType.values();
+                if (position >= 0 && position < vals.length && vals[position] != controller.getBallType()) {
+                    controller.setBallType(vals[position]);
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
+        });
+        spinner_berryType.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                EncounterPolicy.BerryType[] vals = EncounterPolicy.BerryType.values();
+                if (position >= 0 && position < vals.length && vals[position] != controller.getBerryType()) {
+                    controller.setBerryType(vals[position]);
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {}
         });
     }
 

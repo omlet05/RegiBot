@@ -41,6 +41,9 @@ dependencies {
     //(tensorflow-lite 2.16.1 est le dernier TFLite "classique" et reste en 4 Ko)
     implementation 'com.google.ai.edge.litert:litert:1.4.2'
 
+    //Play Services ML Kit Text Recognition (unbundled / 16 KB page-size safe on Android 15-17)
+    implementation 'com.google.android.gms:play-services-mlkit-text-recognition:19.0.1'
+
     //GSON
     implementation 'com.google.code.gson:gson:2.10.1'
 
