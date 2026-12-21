@@ -1025,10 +1025,17 @@ public class ActionLooper implements Runnable {
             }
         }
 
-        // 1. Épingler la carte postale si activé (icône punaise à droite du bouton)
-        if (controller.shouldGiftPinPostcard()) {
-            rawTapBlocking(FriendshipAnalyzer.giftPinButtonRect(fullW, fullH));
-            Thread.sleep(380L);
+        // 1. Avant un ENVOI : ajouter un sticker à la carte (au lieu d'épingler systématiquement).
+        //    Séquence calibrée sur Pixel 1080x2404 : AJOUTER UN STICKER -> onglet RÉCENTS -> 1er sticker.
+        //    Le retour à la carte se fait automatiquement après la sélection.
+        if (!isOpen && controller.shouldGiftAddSticker()) {
+            Log.i(TAG, "Ajout d'un sticker avant l'envoi");
+            rawTapBlocking(FriendshipAnalyzer.giftStickerButtonRect(fullW, fullH));
+            Thread.sleep(700L);
+            rawTapBlocking(FriendshipAnalyzer.giftStickerRecentsTabRect(fullW, fullH));
+            Thread.sleep(450L);
+            rawTapBlocking(FriendshipAnalyzer.giftStickerFirstRect(fullW, fullH));
+            Thread.sleep(600L);
         }
 
         // 2. Cliquer OUVRIR / ENVOYER et incrémenter le bon compteur journalier

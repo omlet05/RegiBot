@@ -61,7 +61,7 @@
     <string name="config_gifts">Cadeaux (envoi &amp; ouverture)</string>
     <string name="config_gift_send">Envoyer des cadeaux</string>
     <string name="config_gift_open">Ouvrir les cadeaux reçus</string>
-    <string name="config_gift_pin">Épingler la carte postale</string>
+    <string name="config_gift_pin">Ajouter un sticker avant l’envoi</string>
     <string name="config_friendship_guard">Ne jamais monter de niveau d’amitié</string>
     <string name="config_rocket_battle">Combats Team GO Rocket</string>
     <string name="config_rocket_shield_policy">Politique de boucliers</string>

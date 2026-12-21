@@ -234,6 +234,21 @@ public class FriendshipAnalyzer {
         return new RectF(width * 0.45f, height * 0.922f, width * 0.55f, height * 0.960f);
     }
 
+    /** Bouton "AJOUTER UN STICKER" / "CHANGER DE STICKER" (contour vert au-dessus de ENVOYER). */
+    public static RectF giftStickerButtonRect(int width, int height) {
+        return new RectF(width * 0.11f, height * 0.745f, width * 0.89f, height * 0.810f);
+    }
+
+    /** Onglet "RÉCENTS" / "RECENTS" dans la grille de stickers ( stickers possédés ). */
+    public static RectF giftStickerRecentsTabRect(int width, int height) {
+        return new RectF(width * 0.24f, height * 0.525f, width * 0.37f, height * 0.565f);
+    }
+
+    /** Premier sticker de la grille "REÇUS RÉCEMMENT" (le plus à gauche, possédé). */
+    public static RectF giftStickerFirstRect(int width, int height) {
+        return new RectF(width * 0.06f, height * 0.615f, width * 0.22f, height * 0.700f);
+    }
+
     private static boolean isGiftMagenta(float[] hsv) {
         float hue = hsv[0];
         return hue >= 305f && hue <= 355f && hsv[1] >= 0.55f && hsv[2] >= 0.55f;

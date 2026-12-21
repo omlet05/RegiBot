@@ -114,7 +114,7 @@
     <string name="config_gifts">Gifts (send &amp; open)</string>
     <string name="config_gift_send">Send gifts</string>
     <string name="config_gift_open">Open received gifts</string>
-    <string name="config_gift_pin">Pin postcard</string>
+    <string name="config_gift_pin">Add a sticker before sending</string>
     <string name="config_friendship_guard">Never level up friendship</string>
     <string name="config_rocket_battle">Team GO Rocket battles</string>
     <string name="config_rocket_shield_policy">Protect Shield policy</string>

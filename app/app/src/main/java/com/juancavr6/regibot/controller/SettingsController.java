@@ -346,6 +346,13 @@ public class SettingsController {
         settingsValuesProvider.setGiftPinPostcard(enabled);
     }
 
+    public boolean shouldGiftAddSticker() {
+        return giftPinPostcard; // même réglage : sticker avant envoi au lieu du pin
+    }
+    public void setGiftAddSticker(boolean enabled) {
+        setGiftPinPostcard(enabled);
+    }
+
     public boolean shouldFriendshipGuard() {
         return friendshipGuard;
     }

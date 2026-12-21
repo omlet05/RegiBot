@@ -415,6 +415,15 @@ public class SettingsValuesProvider {
         sharedPreferences.edit().putBoolean(context.getString(R.string.preferences_key_gift_pin), enabled).apply();
     }
 
+    // Réutilise la clé settings_gift_pin : le switch pilote désormais l'ajout d'un sticker
+    // avant l'envoi (au lieu de l'épinglage systématique de la carte postale).
+    public boolean shouldGiftAddSticker() {
+        return shouldGiftPinPostcard();
+    }
+    public void setGiftAddSticker(boolean enabled) {
+        setGiftPinPostcard(enabled);
+    }
+
     public boolean shouldFriendshipGuard() {
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
         return sharedPreferences.getBoolean(context.getString(R.string.preferences_key_friendship_guard), FRIENDSHIP_GUARD);
