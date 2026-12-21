@@ -62,7 +62,7 @@ public class ActionLooper implements Runnable {
     private static final long MIN_SCREENSHOT_INTERVAL_MS = 380L; // Android 17 takeScreenshot rate-limit
 
     // Anti-boucle : mémorise les coordonnées des PokéStops déjà ouverts récemment (vrai long ms, jamais float !)
-    private static final long POKESTOP_COOLDOWN_MS = 20_000L;
+    private static final long POKESTOP_COOLDOWN_MS = 300_000L; // 5 minutes (demande utilisateur)
     private static final float POKESTOP_COOLDOWN_RADIUS_PX = 110f;
     private static final int MAX_EMPTY_FRIEND_SCROLLS = 6;
 
@@ -82,6 +82,23 @@ public class ActionLooper implements Runnable {
     private float lastMapTapX = -1f;
     private float lastMapTapY = -1f;
     private long lastMapTapMs = 0L;
+    private boolean waitingStopOpen = false; // true après un tap de stop, tant que le disque ne s'est pas ouvert
+    private Bitmap prevMapShot = null;
+    private int staticMapCycles = 0;
+
+    /** true si deux captures sont quasi identiques (< 8 % de pixels différents) = écran figé. */
+    private boolean isScreenStatic(Bitmap a, Bitmap b) {
+        if (a == null || b == null || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight()) return false;
+        int w = a.getWidth(), h = a.getHeight();
+        int diff = 0, total = 0;
+        for (int y = 0; y < h; y += 60) {
+            for (int x = 0; x < w; x += 60) {
+                total++;
+                if (a.getPixel(x, y) != b.getPixel(x, y)) diff++;
+            }
+        }
+        return total > 0 && (diff / (float) total) < 0.08f;
+    }
     private int profileMissCount = 0;
     private int friendsScrollMissCount = 0;
     // Anti-boucle cadeaux : si le MÊME cadeau (même position) est détecté plusieurs fois
@@ -574,6 +591,29 @@ public class ActionLooper implements Runnable {
         rocketShieldsRemaining = 2;
         rocketBattleTick = 0;
 
+        // Si on vient de taper un stop et qu'on est TOUJOURS sur la carte, le disque ne s'est
+        // pas ouvert (stop déjà tourné / grisé / hors de portée) -> cooldown long, pas de re-tap.
+        if (waitingStopOpen && lastMapTapMs > 0 && System.currentTimeMillis() - lastMapTapMs < 8000L) {
+            recordRecentPokestop(lastMapTapX, lastMapTapY);
+            Log.i(TAG, "Stop non ouvert après tap -> cooldown 5 min (" + Math.round(lastMapTapX) + "," + Math.round(lastMapTapY) + ")");
+            waitingStopOpen = false;
+            lastMapTapMs = 0L;
+            return;
+        }
+        waitingStopOpen = false;
+
+        // Écran figé : si la carte ne bouge pas pendant plusieurs cycles, on ne spamme pas les taps
+        if (prevMapShot != null && isScreenStatic(prevMapShot, lastScreenShot)) {
+            staticMapCycles++;
+        } else {
+            staticMapCycles = 0;
+        }
+        prevMapShot = lastScreenShot != null ? lastScreenShot.copy(Bitmap.Config.ARGB_8888, false) : null;
+        if (staticMapCycles >= 4) {
+            Log.i(TAG, "Écran figé depuis " + staticMapCycles + " cycles : pas de tap PokéStop");
+            return;
+        }
+
         model_map.detect(lastScreenShot);
         Log.d(TAG, "run(): Scanning the map : " + model_map.getDetectionList().toString());
         float threshold = controller.getDetectorThreshold();
@@ -614,6 +654,8 @@ public class ActionLooper implements Runnable {
                     lastMapTapX = cx;
                     lastMapTapY = cy;
                     lastMapTapMs = System.currentTimeMillis();
+                    waitingStopOpen = true;
+                    staticMapCycles = 0;
                     return;
                 }
             }
@@ -621,6 +663,8 @@ public class ActionLooper implements Runnable {
     }
 
     private void taskPokestopScreen() throws InterruptedException {
+        waitingStopOpen = false; // le disque s'est bien ouvert
+        staticMapCycles = 0;
         if (System.currentTimeMillis() - lastMapTapMs < 4000L) {
             recordRecentPokestop(lastMapTapX, lastMapTapY);
         }
