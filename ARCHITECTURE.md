@@ -188,7 +188,7 @@ flowchart TD
     Classifier -->|"mapScreen"| MapTask["Priority Loop (model_detector_map_v2)<br/>Skip Pink Stops, long Cooldowns & Avatar"]
     Classifier -->|"pokestopScreen"| SpinTask["Skip Pink Disc -> Swipe Disc -> 900ms -> BACK"]
     Classifier -->|"encounterScreen"| EncTask["1. OCR Berry & Ball Drawers (No Master Ball)<br/>2. Clean 460ms Hold -> Capture -> Release<br/>3. Clamped X + Live Sliders Throw / Fast Catch"]
-    Classifier -->|"rewardScreen"| RewardTask["model_clickable rawTap<br/>+ Fallback OK/X (0.50w, 0.928h)"]
+    Classifier -->|"rewardScreen"| RewardTask["Safe Bottom-Center Only (y>=0.88h)<br/>Blocks RECHARGER/ÉVOLUER -> OK/X (0.50w, 0.928h)"]
     Classifier -->|"menusScreen / xpProgressScreen"| SafeExit["Lucky Egg Bottom Guard (y > 0.75h) / BACK"]
 ```
 

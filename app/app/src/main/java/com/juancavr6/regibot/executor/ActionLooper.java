@@ -928,21 +928,29 @@ public class ActionLooper implements Runnable {
 
     private void taskRewardScreen() throws InterruptedException {
         inShadowEncounter = false;
+        int w = getFullDisplayWidth();
+        int h = getFullDisplayHeight();
+
+        // Sécurité absolue : sur la fiche Pokémon (classée rewardScreen), les boutons dangereux
+        // RECHARGER / ÉVOLUER / PURIFIER / NOUVELLE ATTAQUE sont au-dessus de y=0.87h.
+        // On n'autorise JAMAIS un clic au-dessus de y=0.88h : uniquement OK (0.928h) ou X (0.935h) en bas-centre.
         model_clickable.detect(lastScreenShot);
         int clickableIndex = controller.lookForMatchAtClickable(model_clickable, "clickable");
         Log.d(TAG, clickableIndex + " Finding Clickable:" + model_clickable.getDetectionList());
         if (clickableIndex > -1) {
-            // Bouton OK / X situé à y≈0.93h : utiliser rawTapBlocking pour ne jamais le rejeter
-            rawTapBlocking(model_clickable.getBoundingBox(clickableIndex));
-            Thread.sleep(450L);
-            return;
+            RectF box = model_clickable.getBoundingBox(clickableIndex);
+            if (box != null
+                    && box.centerY() >= h * 0.88f && box.centerY() <= h * 0.965f
+                    && box.centerX() >= w * 0.35f && box.centerX() <= w * 0.65f) {
+                rawTapBlocking(box);
+                Thread.sleep(450L);
+                return;
+            }
+            Log.w(TAG, "rewardScreen clickable ignoré hors zone OK/X (protection RECHARGER/ÉVOLUER) : " + box);
         }
-        // Fallback déterministe (ex. filtre Twilight abaissant le score de model_clickable sous 0.20) :
-        // la pilule OK (0.928h) et le bouton X de la fiche Pokémon (0.935h) partagent le centre bas (0.50w, 0.928h)
-        int w = getFullDisplayWidth();
-        int h = getFullDisplayHeight();
-        Log.i(TAG, "rewardScreen fallback -> tap OK / X bas-centre");
-        rawTapBlocking(new RectF(w * 0.42f, h * 0.905f, w * 0.58f, h * 0.952f));
+        // Fallback déterministe sûr : pilule OK (0.928h) et croix X fiche Pokémon (0.935h)
+        Log.i(TAG, "rewardScreen -> tap sûr OK / X bas-centre");
+        rawTapBlocking(new RectF(w * 0.45f, h * 0.910f, w * 0.55f, h * 0.946f));
         Thread.sleep(500L);
     }
 
