@@ -84,6 +84,32 @@ public class ActionLooper implements Runnable {
     private long lastMapTapMs = 0L;
     private int profileMissCount = 0;
     private int friendsScrollMissCount = 0;
+    // Anti-boucle cadeaux : si le MÊME cadeau (même position) est détecté plusieurs fois
+    // de suite, l'envoi précédent a échoué -> on le met en skip et on scrolle.
+    private RectF lastGiftBox = null;
+    private int sameGiftCount = 0;
+    private final java.util.List<RectF> skippedGifts = new java.util.ArrayList<>();
+
+    private boolean isSkippedGift(RectF box) {
+        for (RectF s : skippedGifts) {
+            if (Math.abs(box.centerX() - s.centerX()) < 40 && Math.abs(box.centerY() - s.centerY()) < 40) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void scrollFriendsList() throws InterruptedException {
+        int w = getFullDisplayWidth();
+        int h = getFullDisplayHeight();
+        Path scrollPath = new Path();
+        scrollPath.moveTo(w * 0.50f, h * 0.78f);
+        scrollPath.lineTo(w * 0.50f, h * 0.30f);
+        GestureDescription.Builder gb = new GestureDescription.Builder();
+        gb.addStroke(new GestureDescription.StrokeDescription(scrollPath, 0, 350L));
+        dispatchGestureBlocking(gb.build(), "scrollFriendsSkip");
+        Thread.sleep(500L);
+    }
     private String lastClass = null; // classe du cycle précédent (anti-confusion)
 
     // État rencontre Pokémon (réinitialisé à chaque nouvelle rencontre)
@@ -1026,16 +1052,39 @@ public class ActionLooper implements Runnable {
         }
 
         // 1. Avant un ENVOI : ajouter un sticker à la carte (au lieu d'épingler systématiquement).
-        //    Séquence calibrée sur Pixel 1080x2404 : AJOUTER UN STICKER -> onglet RÉCENTS -> 1er sticker.
-        //    Le retour à la carte se fait automatiquement après la sélection.
+        //    On ne tape QUE sur un sticker POSSÉDÉ (coloré) : les "x0" sont grisés et leur tap
+        //    ne sélectionne rien, ce qui laissait la grille ouverte et faisait boucler le bot.
         if (!isOpen && controller.shouldGiftAddSticker()) {
             Log.i(TAG, "Ajout d'un sticker avant l'envoi");
             rawTapBlocking(FriendshipAnalyzer.giftStickerButtonRect(fullW, fullH));
             Thread.sleep(700L);
             rawTapBlocking(FriendshipAnalyzer.giftStickerRecentsTabRect(fullW, fullH));
             Thread.sleep(450L);
-            rawTapBlocking(FriendshipAnalyzer.giftStickerFirstRect(fullW, fullH));
-            Thread.sleep(600L);
+            // Capture fraîche de la grille ouverte, puis OCR des compteurs "xN" :
+            // on ne tape QUE sur un sticker POSSÉDÉ (x1, x7, x24...). Les "x0" sont ignorés.
+            // (La détection HSV de saturation est inutilisable avec Twilight : les stickers
+            // grisés paraissent colorés -> le bot tapait des x0 et bouclait.)
+            if (captureScreenBlocking() && lastScreenShot != null) {
+                RectF countRect = RocketOcrHelper.findMatchingTextRect(lastScreenShot,
+                        0.05f, 0.60f, 0.95f, 0.95f,
+                        line -> {
+                            String t = line.trim().toLowerCase()
+                                    .replace(" ", "").replace("×", "x").replace("*", "x");
+                            return t.matches("x[1-9][0-9]*"); // xN avec N >= 1 uniquement
+                        }, 900L);
+                if (countRect != null) {
+                    // Le sticker est AU-DESSUS de son compteur "xN" : on vise son corps
+                    float cx = countRect.centerX();
+                    float cy = countRect.top - lastScreenShot.getHeight() * 0.045f;
+                    Log.i(TAG, "Sticker possédé détecté (compteur OCR), tap en " + (int) cx + "," + (int) cy);
+                    rawTapBlocking(new RectF(cx - 50, cy - 50, cx + 50, cy + 50));
+                    Thread.sleep(600L); // retour auto à la carte avec le sticker collé
+                } else {
+                    Log.i(TAG, "Aucun sticker possédé (xN>0) -> fermeture grille, envoi sans sticker");
+                    rawTapBlocking(FriendshipAnalyzer.giftStickerGridCloseRect(fullW, fullH));
+                    Thread.sleep(450L);
+                }
+            }
         }
 
         // 2. Cliquer OUVRIR / ENVOYER et incrémenter le bon compteur journalier
@@ -1058,6 +1107,11 @@ public class ActionLooper implements Runnable {
      */
     private void taskFriendsScreen() throws InterruptedException {
         if (!controller.shouldGiftsEnabled()) return;
+        // Quotas journaliers épuisés des deux côtés : ne plus chercher de cadeaux du tout
+        // (évite de rouvrir le même cadeau en boucle après "quota atteint -> fermeture X")
+        if (!GiftPolicy.canOpenGift(service) && !GiftPolicy.canSendGift(service)) {
+            return;
+        }
         if (model_friendship != null) {
             model_friendship.detect(lastScreenShot);
             int giftIndex = model_friendship.findClassIndex("gift_available", controller.getDetectorThreshold());
@@ -1070,6 +1124,29 @@ public class ActionLooper implements Runnable {
 
         RectF giftBox = FriendshipAnalyzer.findAvailableGiftOnFriendsList(lastScreenShot);
         if (giftBox != null) {
+            // Ne pas rouvrir un cadeau déjà skippé (échec précédent) : on scrolle pour en trouver un autre
+            if (isSkippedGift(giftBox)) {
+                Log.i(TAG, "Cadeau skippé (échec précédent) -> scroll pour un autre");
+                scrollFriendsList();
+                return;
+            }
+            // Anti-boucle : même cadeau détecté 3x de suite au même endroit = envoi bloqué
+            if (lastGiftBox != null
+                    && Math.abs(giftBox.centerX() - lastGiftBox.centerX()) < 30
+                    && Math.abs(giftBox.centerY() - lastGiftBox.centerY()) < 30) {
+                sameGiftCount++;
+            } else {
+                sameGiftCount = 0;
+            }
+            lastGiftBox = new RectF(giftBox);
+            if (sameGiftCount >= 2) {
+                Log.w(TAG, "Même cadeau détecté " + (sameGiftCount + 1) + "x sans succès -> skip + BACK");
+                skippedGifts.add(new RectF(giftBox));
+                sameGiftCount = 0;
+                lastGiftBox = null;
+                performBackAndWait();
+                return;
+            }
             Log.d(TAG, "Cadeau disponible (HSV) : ouverture " + giftBox);
             profileMissCount = 0;
             friendsScrollMissCount = 0;

@@ -249,6 +249,53 @@ public class FriendshipAnalyzer {
         return new RectF(width * 0.06f, height * 0.615f, width * 0.22f, height * 0.700f);
     }
 
+    /** X de fermeture de la grille de stickers (en bas au centre). */
+    public static RectF giftStickerGridCloseRect(int width, int height) {
+        return new RectF(width * 0.45f, height * 0.945f, width * 0.55f, height * 0.985f);
+    }
+
+    /**
+     * Trouve le premier sticker POSSÉDÉ dans la grille (coloré), en ignorant les "x0"
+     * (grisés/désaturés). Scanne la grille 4 colonnes x 2 lignes et compare la saturation
+     * moyenne de chaque case : un sticker possédé est coloré, un x0 est gris.
+     * Retourne null si aucun sticker possédé n'est visible.
+     */
+    public static RectF findOwnedStickerRect(Bitmap bitmap) {
+        if (bitmap == null) return null;
+        int w = bitmap.getWidth();
+        int h = bitmap.getHeight();
+        float[] colX = {0.139f, 0.370f, 0.602f, 0.833f};
+        float[] rowY = {0.657f, 0.811f};
+        float[] hsv = new float[3];
+
+        for (float ry : rowY) {
+            for (float cx : colX) {
+                int x0 = Math.max(0, Math.round((cx - 0.055f) * w));
+                int x1 = Math.min(w - 1, Math.round((cx + 0.055f) * w));
+                int y0 = Math.max(0, Math.round((ry - 0.045f) * h));
+                int y1 = Math.min(h - 1, Math.round((ry + 0.045f) * h));
+
+                double satSum = 0;
+                int samples = 0;
+                for (int y = y0; y < y1; y += 8) {
+                    for (int x = x0; x < x1; x += 8) {
+                        Color.colorToHSV(bitmap.getPixel(x, y), hsv);
+                        satSum += hsv[1];
+                        samples++;
+                    }
+                }
+                if (samples == 0) continue;
+                double avgSat = satSum / samples;
+                // Sticker possédé = coloré (sat élevée) ; x0 = grisé (sat faible)
+                if (avgSat >= 0.30) {
+                    return new RectF((cx - 0.055f) * w, (ry - 0.045f) * h,
+                            (cx + 0.055f) * w, (ry + 0.045f) * h);
+                }
+            }
+        }
+        return null;
+    }
+
     private static boolean isGiftMagenta(float[] hsv) {
         float hue = hsv[0];
         return hue >= 305f && hue <= 355f && hsv[1] >= 0.55f && hsv[2] >= 0.55f;
