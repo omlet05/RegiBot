@@ -602,11 +602,11 @@ public class ActionLooper implements Runnable {
                     Log.d(TAG, "Avatar joueur ignoré (" + Math.round(cx) + "," + Math.round(cy) + ")");
                     continue;
                 }
-                if ("pokestop".equals(matchedClass) && isPokestopPinkCooldown(lastScreenShot, box)) {
-                    Log.i(TAG, "PokéStop rose/cooldown ignoré (" + Math.round(cx) + "," + Math.round(cy) + ")");
-                    recordRecentPokestop(cx, cy);
-                    continue;
-                }
+                // NOTE : le blocage HSV "rose = cooldown" a été retiré. Dans Pokémon GO le rose
+                // correspond à un leurre (tournable) et le vrai cooldown est un stop GRISÉ.
+                // Sous Twilight, les stops bleus virent au violet (hue médian ~300 mesuré sur
+                // capture réelle) -> faux positifs qui mettaient TOUS les stops en cooldown.
+                // Le cooldown temporel (20 s, recentPokestops) suffit à éviter les doubles tours.
 
                 Log.i(TAG, "Map -> tap " + matchedClass + " score=" + model_map.getScore(i)
                         + " at (" + Math.round(cx) + "," + Math.round(cy) + ")");
@@ -624,11 +624,9 @@ public class ActionLooper implements Runnable {
         if (System.currentTimeMillis() - lastMapTapMs < 4000L) {
             recordRecentPokestop(lastMapTapX, lastMapTapY);
         }
-        if (isOpenPokestopDiscPink(lastScreenShot)) {
-            Log.i(TAG, "Disque PokéStop déjà rose (cooldown) : BACK immédiat");
-            performBackAndWait();
-            return;
-        }
+        // Le test HSV "disque rose = cooldown" est désactivé (faux positifs Twilight + rose=leurre).
+        // Si le disque est réellement en cooldown (grisé dans le jeu), le spin ne rapporte rien
+        // et le cooldown temporel de 20 s empêche de réessayer immédiatement.
         performActionSpinDisc();
     }
 
