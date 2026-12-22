@@ -17,6 +17,7 @@ public class SettingsController {
     private List<UIActionElement> UIPriorityList = new ArrayList<>();
 
     private boolean fastCatch;
+    private boolean curveballThrow;
     private boolean fixedPokeball;
     private boolean throwBoost;
     private boolean saveCoords;
@@ -44,6 +45,7 @@ public class SettingsController {
     private boolean giftPinPostcard;
     private boolean friendshipGuard;
     private boolean rocketBattleEnabled;
+    private boolean autoIncubateEggs;
     private TeamRocketPolicy.ShieldPolicy shieldPolicy;
     private EncounterPolicy.BallType ballType;
     private EncounterPolicy.BerryType berryType;
@@ -67,6 +69,7 @@ public class SettingsController {
     public void reloadAllValues() {
         this.UIPriorityList = settingsValuesProvider.getUiPriorityList();
         this.fastCatch = settingsValuesProvider.shouldFastCatch();
+        this.curveballThrow = settingsValuesProvider.shouldCurveballThrow();
         this.fixedPokeball = settingsValuesProvider.shouldFixedPokeball();
         this.throwBoost = settingsValuesProvider.shouldThrowBoost();
         this.cycleInterval = settingsValuesProvider.getCycleInterval();
@@ -90,6 +93,7 @@ public class SettingsController {
         this.giftPinPostcard = settingsValuesProvider.shouldGiftPinPostcard();
         this.friendshipGuard = settingsValuesProvider.shouldFriendshipGuard();
         this.rocketBattleEnabled = settingsValuesProvider.shouldRocketBattleEnabled();
+        this.autoIncubateEggs = settingsValuesProvider.shouldAutoIncubateEggs();
         this.shieldPolicy = settingsValuesProvider.getShieldPolicy();
         this.ballType = settingsValuesProvider.getBallType();
         this.berryType = settingsValuesProvider.getBerryType();
@@ -190,6 +194,14 @@ public class SettingsController {
     public void setFastCatch(boolean fastCatch) {
         this.fastCatch = fastCatch;
         settingsValuesProvider.setFastCatch(fastCatch);
+    }
+
+    public boolean shouldCurveballThrow() {
+        return curveballThrow;
+    }
+    public void setCurveballThrow(boolean curveballThrow) {
+        this.curveballThrow = curveballThrow;
+        settingsValuesProvider.setCurveballThrow(curveballThrow);
     }
 
     public boolean shouldFixedPokeball() {
@@ -367,6 +379,14 @@ public class SettingsController {
     public void setRocketBattleEnabled(boolean enabled) {
         this.rocketBattleEnabled = enabled;
         settingsValuesProvider.setRocketBattleEnabled(enabled);
+    }
+
+    public boolean shouldAutoIncubateEggs() {
+        return autoIncubateEggs;
+    }
+    public void setAutoIncubateEggs(boolean enabled) {
+        this.autoIncubateEggs = enabled;
+        settingsValuesProvider.setAutoIncubateEggs(enabled);
     }
 
     public TeamRocketPolicy.ShieldPolicy getShieldPolicy() {

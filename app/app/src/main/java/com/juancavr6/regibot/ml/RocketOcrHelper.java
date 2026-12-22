@@ -146,18 +146,26 @@ public final class RocketOcrHelper {
             Text result = Tasks.await(task, timeoutMs, TimeUnit.MILLISECONDS);
             if (result == null) return null;
             for (Text.TextBlock block : result.getTextBlocks()) {
+                // Tester le bloc complet EN PREMIER (gère les libellés sur 2 lignes : "Baie Framby\ndorée").
+                String blockTxt = block.getText();
+                if (matcher.matches(blockTxt) && block.getBoundingBox() != null) {
+                    Rect b = block.getBoundingBox();
+                    return new RectF(left + b.left, top + b.top, left + b.right, top + b.bottom);
+                }
+                // Si le bloc complet contient déjà un modificateur (dorée/argentée/master), ne jamais
+                // retester ses lignes isolées (empêche "Baie Framby" seul de matcher "Baie Framby dorée").
+                String blockNorm = TeamRocketPolicy.normalizeOcrText(blockTxt);
+                if (blockNorm.contains("dore") || blockNorm.contains("gold")
+                        || blockNorm.contains("argent") || blockNorm.contains("silver")
+                        || blockNorm.contains("master")) {
+                    continue;
+                }
                 for (Text.Line line : block.getLines()) {
                     String txt = line.getText();
                     if (matcher.matches(txt) && line.getBoundingBox() != null) {
                         Rect b = line.getBoundingBox();
                         return new RectF(left + b.left, top + b.top, left + b.right, top + b.bottom);
                     }
-                }
-                // Also test combined block text (for 2-line labels like "Baie Framby\ndorée")
-                String blockTxt = block.getText();
-                if (matcher.matches(blockTxt) && block.getBoundingBox() != null) {
-                    Rect b = block.getBoundingBox();
-                    return new RectF(left + b.left, top + b.top, left + b.right, top + b.bottom);
                 }
             }
         } catch (InterruptedException e) {

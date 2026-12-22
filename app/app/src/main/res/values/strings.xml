@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name" translatable="false">RegiBot</string>
-    <string name="app_release_version" translatable="false">0.1.1</string>
+    <string name="app_release_version" translatable="false">1.2</string>
 
     <string name="displayText_loading">Loading</string>
     <string name="displayText_ready">All set! Press play</string>
@@ -43,6 +43,7 @@
     <string name="actionElement_node">Collect nodes</string>
 
     <string name="config_fast_catch">Fast catch</string>
+    <string name="config_curveball_throw">Curveball (spin throw)</string>
     <string name="config_throw_boost">Throw power boost</string>
     <string name="config_fixed_pokeball">Use a preset Pokeball position</string>
     <string name="config_save_coords">Detect and save position</string>
@@ -60,6 +61,7 @@
     <string name="config_auto_correct_menusscreen">Auto-correct in menus</string>
 
     <string name="config_desc_fast_catch">Uses fast-catch throw method. Faster but can miss.</string>
+    <string name="config_desc_curveball_throw">Spins the Poké Ball into a curved throw for bonus catch rate. Safe with Fast Catch.</string>
     <string name="config_desc_throw_boost">Boosts throw power by a percentage. Helps hit distant Pokémon but lowers accuracy</string>
     <string name="config_desc_fixed_pokeball">Uses coordinates based on the screen size. Faster but may lead to missed clicks. </string>
     <string name="config_desc_save_coords">Finds the position once and saves it</string>
@@ -77,6 +79,7 @@
 
     <string name="preferences_key_priority_list" translatable="false">settings_priority_list</string>
     <string name="preferences_key_fast_catch" translatable="false">settings_fast_catch</string>
+    <string name="preferences_key_curveball_throw" translatable="false">settings_curveball_throw</string>
     <string name="preferences_key_fixed_pokeball" translatable="false">settings_fixed_pokeball</string>
     <string name="preferences_key_throw_boost" translatable="false">settings_throw_boost</string>
     <string name="preferences_key_save_coords" translatable="false">settings_save_coords</string>
@@ -103,6 +106,7 @@
     <string name="preferences_key_gift_pin" translatable="false">settings_gift_pin</string>
     <string name="preferences_key_friendship_guard" translatable="false">settings_friendship_guard</string>
     <string name="preferences_key_rocket_battle_enabled" translatable="false">settings_rocket_battle_enabled</string>
+    <string name="preferences_key_auto_incubate_eggs" translatable="false">settings_auto_incubate_eggs</string>
     <string name="preferences_key_rocket_shield_policy" translatable="false">settings_rocket_shield_policy</string>
     <string name="preferences_key_throw_height_pct" translatable="false">settings_throw_height_pct</string>
     <string name="preferences_key_throw_duration_ms" translatable="false">settings_throw_duration_ms</string>
@@ -118,6 +122,8 @@
     <string name="config_friendship_guard">Never level up friendship</string>
     <string name="config_rocket_battle">Team GO Rocket battles</string>
     <string name="config_rocket_shield_policy">Protect Shield policy</string>
+    <string name="config_auto_incubate_eggs">Auto-incubate eggs after hatch</string>
+    <string name="config_desc_auto_incubate_eggs">Opens Eggs after hatching: smallest egg in Infinite incubator, largest (>= 5 km) in owned Premium incubators (never buys)</string>
     <string name="config_desc_gifts">Automatically send/open daily gifts (100 sent / 30 opened per day max)</string>
     <string name="config_desc_friendship_guard">Blocks any gift interaction that would cross a friendship level, so you can trigger the level-up manually with a Lucky Egg</string>
     <string name="config_desc_rocket_battle">Automates Grunt/Leader dialogues, battle taps, Charged Moves, and shadow catch protection (no Fast Catch)</string>

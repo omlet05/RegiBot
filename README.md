@@ -3,8 +3,8 @@
 [![Platform](https://img.shields.io/badge/platform-android-green.svg)](http://developer.android.com/index.html)
 [![API](https://img.shields.io/badge/API-30--37-darkgreen.svg?style=flat)](https://developer.android.com/about/versions/17)
 [![16KB](https://img.shields.io/badge/16KB%20page%20size-ready-brightgreen.svg?style=flat)](https://developer.android.com/guide/practices/page-sizes)
-[![Fork](https://img.shields.io/badge/fork-omlet05%2FRegiBot-blue.svg?style=flat)](https://github.com/omlet05/RegiBot)
-[![X](https://img.shields.io/badge/X-@juancavr6-darkblue.svg?style=flat)](http://twitter.com/juancavr6)
+[![Maintainer](https://img.shields.io/badge/maintainer-omlet05%2FRegiBot-blue.svg?style=flat)](https://github.com/omlet05/RegiBot)
+[![X](https://img.shields.io/badge/X-@lobetm05-darkblue.svg?style=flat)](https://x.com/lobetm05)
 
 ## Introduction
 RegiBot is a tool designed to simulate basic actions in Pokemon GO using computer vision and Accessibility permissions.
@@ -13,7 +13,7 @@ RegiBot is a tool designed to simulate basic actions in Pokemon GO using compute
 
 
 - [Download APK](https://github.com/omlet05/RegiBot/releases) (Android 17 / API 37 build)
-- [Source code (this fork)](https://github.com/omlet05/RegiBot) — upstream: [Juancavr6/RegiBot](https://github.com/Juancavr6/RegiBot)
+- [Source code (maintained by omlet05)](https://github.com/omlet05/RegiBot) — originally created by [Juancavr6/RegiBot](https://github.com/Juancavr6/RegiBot)
 
 <img src="docs/images/demo.gif" alt="Demo gif" width="300">
 
@@ -131,9 +131,11 @@ The bot can automatically handle daily gifts on the friends list:
 > ⚠️ The gift feature relies on the `friendsScreen` / `friendProfileScreen` classes of the screen classifier and on a `model_detector_friendship.tflite` detector (friendship hearts, gift buttons). Until those models are trained/updated, the feature stays safely disabled.
 
 ---
-Just if you'd like to support  
+- Maintained and continued by **omlet05** ([GitHub](https://github.com/omlet05/RegiBot) · [X @lobetm05](https://x.com/lobetm05)). Originally created by **Juancavr6** ([Juancavr6/RegiBot](https://github.com/Juancavr6/RegiBot)).
 
-[![ko-fi](https://www.ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/juancavr6)
+If you'd like to support the continued development:
+
+[![ko-fi](https://www.ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/omlet05)
 
 
 

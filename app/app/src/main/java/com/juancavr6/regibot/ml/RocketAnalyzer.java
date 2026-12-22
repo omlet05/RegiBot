@@ -13,6 +13,9 @@ import android.graphics.RectF;
  */
 public class RocketAnalyzer {
 
+    /** Minimum detector confidence for rocket_pokestop when validated by HSV dark-cube + red-R check. */
+    public static final float ROCKET_POKESTOP_MIN_SCORE = 0.05f;
+
     /** Safe upper-center arena zone for Fast Attack taps (clear of Charged Attacks & Shield button). */
     public static RectF fastAttackTapRect(int width, int height) {
         return new RectF(width * 0.44f, height * 0.40f, width * 0.56f, height * 0.49f);
@@ -67,6 +70,17 @@ public class RocketAnalyzer {
         return new RectF((cx - 0.10f) * width, (cy - 0.045f) * height, (cx + 0.10f) * width, (cy + 0.045f) * height);
     }
 
+    /**
+     * Returns the tap rectangle for row 1 (top highest-CP Pokémon results) in the 3-column
+     * Pokémon picker grid so slots 0/1/2 pick distinct counters (left/center/right).
+     */
+    public static RectF pickerResultSlotRect(int width, int height, int slotIndex) {
+        int clamped = Math.max(0, Math.min(2, slotIndex));
+        float cx = clamped == 0 ? 0.18f : (clamped == 1 ? 0.50f : 0.82f);
+        float cy = 0.34f;
+        return new RectF((cx - 0.10f) * width, (cy - 0.055f) * height, (cx + 0.10f) * width, (cy + 0.055f) * height);
+    }
+
     /** Builds a horizontal swipe path to cycle to the next saved Battle Party on rocketPartyScreen. */
     public static Path buildNextPartySwipePath(int width, int height) {
         Path p = new Path();
@@ -81,6 +95,138 @@ public class RocketAnalyzer {
         p.moveTo(width * 0.18f, height * 0.70f);
         p.lineTo(width * 0.82f, height * 0.70f);
         return p;
+    }
+
+    /**
+     * Pure HSV check for dark/black Team GO Rocket PokéStop cube/base/disc pixels (Twilight-tolerant).
+     */
+    public static boolean isRocketDarkPixel(float h, float s, float v) {
+        return v <= 0.28f && s <= 0.65f;
+    }
+
+    /**
+     * Pure HSV check for bright red/orange Team GO Rocket "R" accent pixels (Twilight-tolerant).
+     */
+    public static boolean isRocketRedAccentPixel(float h, float s, float v) {
+        return (h <= 28f || h >= 340f) && s >= 0.60f && v >= 0.45f;
+    }
+
+    /**
+     * Conservative color-count validation for a low-confidence ML rocket_pokestop detection box.
+     */
+    public static boolean isRocketStopColorMatch(int darkHits, int redHits, int totalSamples) {
+        if (totalSamples <= 0) return false;
+        float darkRatio = (float) darkHits / totalSamples;
+        return darkHits >= 6 && darkRatio >= 0.06f && redHits >= 3;
+    }
+
+    /**
+     * Validates a low-confidence rocket_pokestop detection box by checking for a dark/black
+     * cube/disc and bright red/orange "R" accent around the box (Twilight-tolerant).
+     */
+    public static boolean isRocketStopCandidate(Bitmap bitmap, RectF box) {
+        if (bitmap == null || box == null) return false;
+        int w = bitmap.getWidth();
+        int h = bitmap.getHeight();
+        if (w <= 0 || h <= 0) return false;
+
+        float padX = Math.max(12f, box.width() * 0.35f);
+        float padTop = Math.max(18f, box.height() * 0.60f);
+        float padBottom = Math.max(10f, box.height() * 0.20f);
+        int x0 = Math.max(0, Math.round(box.left - padX));
+        int x1 = Math.min(w - 1, Math.round(box.right + padX));
+        int y0 = Math.max(0, Math.round(box.top - padTop));
+        int y1 = Math.min(h - 1, Math.round(box.bottom + padBottom));
+        if (x1 <= x0 || y1 <= y0) return false;
+
+        int stepX = Math.max(2, (x1 - x0) / 18);
+        int stepY = Math.max(2, (y1 - y0) / 22);
+        float[] hsv = new float[3];
+        int darkHits = 0;
+        int redHits = 0;
+        int total = 0;
+
+        for (int y = y0; y <= y1; y += stepY) {
+            for (int x = x0; x <= x1; x += stepX) {
+                Color.colorToHSV(bitmap.getPixel(x, y), hsv);
+                total++;
+                if (isRocketDarkPixel(hsv[0], hsv[1], hsv[2])) {
+                    darkHits++;
+                } else if (isRocketRedAccentPixel(hsv[0], hsv[1], hsv[2])) {
+                    redHits++;
+                }
+            }
+        }
+        return isRocketStopColorMatch(darkHits, redHits, total);
+    }
+
+    /**
+     * Conservative Twilight-tolerant HSV fallback scan for a Team GO Rocket PokéStop on the map
+     * (dark/black cube/disc with a bright red/orange "R" accent). Returns null if no strong candidate exists.
+     */
+    public static RectF findRocketPokestopOnMap(Bitmap bitmap, int width, int height) {
+        if (bitmap == null || width <= 0 || height <= 0) return null;
+        int w = bitmap.getWidth();
+        int h = bitmap.getHeight();
+        int cellW = Math.max(24, Math.round(w * 0.10f));
+        int cellH = Math.max(24, Math.round(h * 0.075f));
+        int strideX = Math.max(12, cellW / 2);
+        int strideY = Math.max(12, cellH / 2);
+        int stepX = Math.max(4, cellW / 12);
+        int stepY = Math.max(4, cellH / 12);
+
+        int minX = Math.round(w * 0.06f);
+        int maxX = Math.round(w * 0.94f) - cellW;
+        int minY = Math.round(h * 0.18f);
+        int maxY = Math.round(h * 0.78f) - cellH;
+
+        float[] hsv = new float[3];
+        RectF bestRect = null;
+        int bestScore = 0;
+
+        for (int y0 = minY; y0 <= maxY; y0 += strideY) {
+            for (int x0 = minX; x0 <= maxX; x0 += strideX) {
+                float cx = x0 + cellW * 0.5f;
+                float cy = y0 + cellH * 0.5f;
+                // Skip player avatar zone at map center
+                if (cx > w * 0.43f && cx < w * 0.57f && cy > h * 0.58f && cy < h * 0.68f) {
+                    continue;
+                }
+
+                int darkHits = 0;
+                int redHits = 0;
+                int total = 0;
+                for (int y = y0; y < y0 + cellH; y += stepY) {
+                    for (int x = x0; x < x0 + cellW; x += stepX) {
+                        Color.colorToHSV(bitmap.getPixel(x, y), hsv);
+                        total++;
+                        if (isRocketDarkPixel(hsv[0], hsv[1], hsv[2])) {
+                            darkHits++;
+                        } else if (isRocketRedAccentPixel(hsv[0], hsv[1], hsv[2])) {
+                            redHits++;
+                        }
+                    }
+                }
+                if (total == 0) continue;
+                float darkRatio = (float) darkHits / total;
+                float redRatio = (float) redHits / total;
+                if (darkHits >= 14 && darkRatio >= 0.14f && redHits >= 6 && redRatio <= 0.45f) {
+                    int score = darkHits + (redHits * 2);
+                    if (score > bestScore) {
+                        bestScore = score;
+                        float scaleX = (float) width / w;
+                        float scaleY = (float) height / h;
+                        bestRect = new RectF(
+                                x0 * scaleX,
+                                y0 * scaleY,
+                                (x0 + cellW) * scaleX,
+                                (y0 + cellH) * scaleY
+                        );
+                    }
+                }
+            }
+        }
+        return bestRect;
     }
 
     /**

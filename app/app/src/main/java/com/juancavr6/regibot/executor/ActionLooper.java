@@ -5,11 +5,14 @@ import android.accessibilityservice.GestureDescription;
 import android.graphics.Bitmap;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.os.Bundle;
 import android.util.Log;
 import android.view.Display;
+import android.view.accessibility.AccessibilityNodeInfo;
 
 import androidx.annotation.NonNull;
 
+import com.juancavr6.regibot.controller.EggIncubationPolicy;
 import com.juancavr6.regibot.controller.EncounterPolicy;
 import com.juancavr6.regibot.controller.GiftPolicy;
 import com.juancavr6.regibot.controller.SettingsController;
@@ -132,6 +135,12 @@ public class ActionLooper implements Runnable {
     // État rencontre Pokémon (réinitialisé à chaque nouvelle rencontre)
     private boolean ballSelectedForEncounter = false;
     private boolean berryAppliedForThrow = false;
+    // Cache rupture de stock tiroir (évite de perdre ~3.5s à chaque lancer sur une Ball/Baie absente)
+    private EncounterPolicy.BallType missingBallType = null;
+    private long missingBallUntilMs = 0L;
+    private EncounterPolicy.BerryType missingBerryType = null;
+    private long missingBerryUntilMs = 0L;
+    private static final long MISSING_ITEM_COOLDOWN_MS = 5 * 60_000L;
 
     // État Team GO Rocket (protège la capture du Pokémon obscur contre le Fast Catch)
     private TeamRocketPolicy.RocketOpponentType activeRocketType = TeamRocketPolicy.RocketOpponentType.UNKNOWN;
@@ -139,6 +148,11 @@ public class ActionLooper implements Runnable {
     private boolean inShadowEncounter = false;
     private boolean rocketGameIsFrench = false;
     private int rocketBattleTick = 0;
+
+    // État auto-incubation après éclosion
+    private volatile boolean pendingEggIncubation = false;
+    private long lastEggIncubationCheckMs = 0L;
+    private static final long EGG_INCUBATION_COOLDOWN_MS = 60_000L;
 
     public ActionLooper(ActionService service) {
         this.service = service;
@@ -210,21 +224,29 @@ public class ActionLooper implements Runnable {
                         }
                     }
 
-                    // --- 2. Flux Team GO Rocket (HSV + OCR déterministes) ---
+                    // --- 2. Flux Team GO Rocket (HSV + confirmation OCR stricte pour bloquer RECHARGER) ---
                     if (controller.shouldRocketBattleEnabled()) {
                         if (RocketAnalyzer.isRocketRewardScreen(lastScreenShot)) {
-                            Log.i(TAG, "Écran récompenses Team GO Rocket détecté via HSV : tap SAUVER LE POKÉMON");
-                            rocketBattleTick = 0;
-                            taskRocketRewardScreen();
-                            lastClass = "rocketRewardScreen";
-                            continue;
+                            if (confirmRocketRewardViaOcr(lastScreenShot)) {
+                                Log.i(TAG, "Écran récompenses Team GO Rocket confirmé (OCR) : tap SAUVER LE POKÉMON");
+                                rocketBattleTick = 0;
+                                taskRocketRewardScreen();
+                                lastClass = "rocketRewardScreen";
+                                continue;
+                            } else {
+                                Log.w(TAG, "Faux positif rocketRewardScreen ignoré (OCR != SAUVER — protection RECHARGER/ÉVOLUER)");
+                            }
                         }
                         if (RocketAnalyzer.isRocketPartyScreen(lastScreenShot)) {
-                            Log.i(TAG, "Écran équipe Team GO Rocket détecté via HSV");
-                            rocketBattleTick = 0;
-                            taskRocketPartyScreen();
-                            lastClass = "rocketPartyScreen";
-                            continue;
+                            if (confirmRocketPartyViaOcr(lastScreenShot)) {
+                                Log.i(TAG, "Écran équipe Team GO Rocket confirmé (OCR)");
+                                rocketBattleTick = 0;
+                                taskRocketPartyScreen();
+                                lastClass = "rocketPartyScreen";
+                                continue;
+                            } else {
+                                Log.w(TAG, "Faux positif rocketPartyScreen ignoré (OCR != UTILISER CETTE ÉQUIPE — protection RECHARGER)");
+                            }
                         }
                         if (!"encounterScreen".equals(lastClass)
                                 && RocketAnalyzer.isRocketDialogueScreen(lastScreenShot)) {
@@ -253,6 +275,22 @@ public class ActionLooper implements Runnable {
                             }
                             taskRocketBattleScreen();
                             lastClass = "rocketBattleScreen";
+                            continue;
+                        }
+                    }
+
+                    // --- 2b. Écran ŒUFS ouvert (manuellement ou après éclosion) -> auto-incubation directe ---
+                    if (controller.shouldAutoIncubateEggs()
+                            && !"rocketBattleScreen".equals(lastClass)
+                            && (System.currentTimeMillis() - lastEggIncubationCheckMs > EGG_INCUBATION_COOLDOWN_MS)
+                            && isPaleEggsTabBar(lastScreenShot)) {
+                        String topTabOcr = RocketOcrHelper.recognizeRegion(lastScreenShot, 0.65f, 0.04f, 0.98f, 0.11f, 700L);
+                        if (EggIncubationPolicy.isEggsTabLabel(topTabOcr)) {
+                            Log.i(TAG, "Onglet ŒUFS détecté à l'écran -> lancement direct de l'auto-incubation");
+                            pendingEggIncubation = false;
+                            lastEggIncubationCheckMs = System.currentTimeMillis();
+                            incubateOnCurrentEggsScreen(getFullDisplayWidth(), getFullDisplayHeight());
+                            lastClass = "mapScreen";
                             continue;
                         }
                     }
@@ -591,6 +629,36 @@ public class ActionLooper implements Runnable {
         rocketShieldsRemaining = 2;
         rocketBattleTick = 0;
 
+        if (controller.shouldAutoIncubateEggs()
+                && (System.currentTimeMillis() - lastEggIncubationCheckMs > EGG_INCUBATION_COOLDOWN_MS)) {
+            boolean hasBadge = hasEmptyIncubatorBadge(lastScreenShot);
+            if (pendingEggIncubation || hasBadge) {
+                pendingEggIncubation = false;
+                lastEggIncubationCheckMs = System.currentTimeMillis();
+                if (hasBadge) {
+                    int w = getFullDisplayWidth();
+                    int h = getFullDisplayHeight();
+                    Log.i(TAG, "Badge incubateur vide détecté sur la carte -> tap direct (0.139w, 0.830h)");
+                    rawTapBlocking(new RectF(w * 0.10f, h * 0.80f, w * 0.18f, h * 0.86f));
+                    Thread.sleep(1500L);
+                    if (captureScreenBlocking() && lastScreenShot != null) {
+                        boolean paleBar = isPaleEggsTabBar(lastScreenShot);
+                        String topTabOcr = RocketOcrHelper.recognizeRegion(lastScreenShot, 0.65f, 0.055f, 0.98f, 0.125f, 900L);
+                        Log.i(TAG, "Après tap badge -> paleBar=" + paleBar + " ocr=\"" + topTabOcr + "\"");
+                        if (paleBar || EggIncubationPolicy.isEggsTabLabel(topTabOcr)) {
+                            incubateOnCurrentEggsScreen(w, h);
+                            return;
+                        }
+                        Log.i(TAG, "Badge incubateur vide -> écran non confirmé comme ŒUFS, pas de double-clic X");
+                        return;
+                    }
+                    return;
+                }
+                openEggsScreenAndIncubate();
+                return;
+            }
+        }
+
         // Si on vient de taper un stop et qu'on est TOUJOURS sur la carte, le disque ne s'est
         // pas ouvert (stop déjà tourné / grisé / hors de portée) -> cooldown long, pas de re-tap.
         if (waitingStopOpen && lastMapTapMs > 0 && System.currentTimeMillis() - lastMapTapMs < 8000L) {
@@ -623,17 +691,32 @@ public class ActionLooper implements Runnable {
 
         // Respecte strictement l'ordre et l'activation définis par l'utilisateur dans la liste de priorités
         List<String> priorityList = controller.getPriorityObjectList();
+        float minScanThreshold = Math.min(threshold, RocketAnalyzer.ROCKET_POKESTOP_MIN_SCORE);
         for (String wantedClass : priorityList) {
+            boolean isWantedRocketStop = "rocket_pokestop".equals(wantedClass);
             for (int i = 0; i < count; i++) {
-                if (model_map.getScore(i) < threshold) break;
+                float detScore = model_map.getScore(i);
+                if (detScore < minScanThreshold) break;
                 String matchedClass = CustomUtils.trimAll(model_map.getClassName(i));
                 if (!wantedClass.equals(matchedClass)) continue;
 
                 RectF box = model_map.getBoundingBox(i);
+                if (isWantedRocketStop && detScore < threshold) {
+                    if (!controller.shouldRocketBattleEnabled()
+                            || !RocketAnalyzer.isRocketStopCandidate(lastScreenShot, box)) {
+                        Log.d(TAG, "rocket_pokestop faible score=" + detScore + " rejeté par validation HSV");
+                        continue;
+                    }
+                    Log.i(TAG, "rocket_pokestop faible score=" + detScore + " validé par HSV (cube sombre + R rouge)");
+                } else if (detScore < threshold) {
+                    continue;
+                }
+
                 float cx = box.centerX();
                 float cy = box.centerY();
 
-                if (isNearRecentPokestop(cx, cy)) {
+                // Cooldown 5 min réservé aux PokéStops (un Pokémon proche d'un stop tourné doit rester attrapable !)
+                if (!"pokemon".equals(matchedClass) && isNearRecentPokestop(cx, cy)) {
                     Log.d(TAG, "Zone PokéStop en cooldown (" + Math.round(cx) + "," + Math.round(cy) + ") ignorée");
                     continue;
                 }
@@ -648,15 +731,37 @@ public class ActionLooper implements Runnable {
                 // capture réelle) -> faux positifs qui mettaient TOUS les stops en cooldown.
                 // Le cooldown temporel (20 s, recentPokestops) suffit à éviter les doubles tours.
 
-                Log.i(TAG, "Map -> tap " + matchedClass + " score=" + model_map.getScore(i)
+                Log.i(TAG, "Map -> tap " + matchedClass + " score=" + detScore
                         + " at (" + Math.round(cx) + "," + Math.round(cy) + ")");
                 if (tapBlocking(box)) {
                     lastMapTapX = cx;
                     lastMapTapY = cy;
                     lastMapTapMs = System.currentTimeMillis();
-                    waitingStopOpen = true;
+                    waitingStopOpen = !"pokemon".equals(matchedClass);
                     staticMapCycles = 0;
                     return;
+                }
+            }
+
+            // Fallback HSV conservateur si le détecteur ML n'a pas proposé de rocket_pokestop valide
+            if (isWantedRocketStop && controller.shouldRocketBattleEnabled()) {
+                RectF hsvRocketBox = RocketAnalyzer.findRocketPokestopOnMap(lastScreenShot, fullW, fullH);
+                if (hsvRocketBox != null) {
+                    float cx = hsvRocketBox.centerX();
+                    float cy = hsvRocketBox.centerY();
+                    if (!isNearRecentPokestop(cx, cy)
+                            && !(cx > fullW * 0.43f && cx < fullW * 0.57f && cy > fullH * 0.58f && cy < fullH * 0.68f)) {
+                        Log.i(TAG, "Map -> tap rocket_pokestop (fallback HSV) at ("
+                                + Math.round(cx) + "," + Math.round(cy) + ")");
+                        if (tapBlocking(hsvRocketBox)) {
+                            lastMapTapX = cx;
+                            lastMapTapY = cy;
+                            lastMapTapMs = System.currentTimeMillis();
+                            waitingStopOpen = true;
+                            staticMapCycles = 0;
+                            return;
+                        }
+                    }
                 }
             }
         }
@@ -702,17 +807,30 @@ public class ActionLooper implements Runnable {
         if (pokeballCoords[1] == 0.0f) return;
 
         // 0. Choix de Baie & Poké Ball configurés (OCR sur les tiroirs, jamais de Master Ball)
-        if (controller.getBerryType() != EncounterPolicy.BerryType.NONE && !berryAppliedForThrow) {
-            applyConfiguredBerry(controller.getBerryType());
-            berryAppliedForThrow = true;
-            if (!captureScreenBlocking() || lastScreenShot == null) return;
+        long nowMs = System.currentTimeMillis();
+        EncounterPolicy.BerryType wantedBerry = controller.getBerryType();
+        if (wantedBerry != EncounterPolicy.BerryType.NONE && !berryAppliedForThrow) {
+            if (wantedBerry == missingBerryType && nowMs < missingBerryUntilMs) {
+                berryAppliedForThrow = true;
+            } else {
+                applyConfiguredBerry(wantedBerry);
+                berryAppliedForThrow = true;
+                if (!captureScreenBlocking() || lastScreenShot == null) return;
+            }
         }
-        if (!inShadowEncounter
-                && controller.getBallType() != EncounterPolicy.BallType.DEFAULT
+        EncounterPolicy.BallType wantedBall = controller.getBallType();
+        if (inShadowEncounter && wantedBall != EncounterPolicy.BallType.DEFAULT) {
+            Log.d(TAG, "Rencontre Pokémon obscur -> changement de Ball ignoré (demandée=" + wantedBall + ")");
+        } else if (!inShadowEncounter
+                && wantedBall != EncounterPolicy.BallType.DEFAULT
                 && !ballSelectedForEncounter) {
-            selectConfiguredBall(controller.getBallType());
-            ballSelectedForEncounter = true;
-            if (!captureScreenBlocking() || lastScreenShot == null) return;
+            if (wantedBall == missingBallType && nowMs < missingBallUntilMs) {
+                ballSelectedForEncounter = true;
+            } else {
+                selectConfiguredBall(wantedBall);
+                ballSelectedForEncounter = true;
+                if (!captureScreenBlocking() || lastScreenShot == null) return;
+            }
         }
 
         // 1. Maintien court de la Pokéball (460ms) pour afficher le cercle de capture,
@@ -771,6 +889,8 @@ public class ActionLooper implements Runnable {
         }
 
         if (labelRect != null) {
+            missingBerryType = null;
+            missingBerryUntilMs = 0L;
             float tapX = labelRect.centerX();
             float tapY = Math.max(h * 0.76f, labelRect.centerY() - h * 0.045f);
             Log.i(TAG, "Baie " + berryType + " trouvée -> sélection (" + Math.round(tapX) + "," + Math.round(tapY) + ")");
@@ -780,15 +900,17 @@ public class ActionLooper implements Runnable {
             rawTapBlocking(new RectF(w * 0.45f, h * 0.48f, w * 0.55f, h * 0.56f));
             Thread.sleep(950L);
         } else {
-            Log.i(TAG, "Baie " + berryType + " introuvable (stock vide ?) -> fermeture tiroir");
+            missingBerryType = berryType;
+            missingBerryUntilMs = System.currentTimeMillis() + MISSING_ITEM_COOLDOWN_MS;
+            Log.i(TAG, "Baie " + berryType + " introuvable (stock vide ?) -> fermeture tiroir (pause 5 min)");
             rawTapBlocking(new RectF(w * 0.46f, h * 0.46f, w * 0.54f, h * 0.54f));
             Thread.sleep(400L);
         }
     }
 
     /**
-     * Ouvre le tiroir Poké Ball (0.880w, 0.909h), localise la Ball demandée via OCR (jamais Master Ball)
-     * et la sélectionne.
+     * Ouvre le tiroir Poké Ball (0.880w, 0.909h), localise la Ball demandée via OCR (scroll 1x si besoin,
+     * jamais Master Ball) et la sélectionne. Ferme proprement le tiroir si introuvable.
      */
     private void selectConfiguredBall(EncounterPolicy.BallType ballType) throws InterruptedException {
         int w = getFullDisplayWidth();
@@ -798,20 +920,43 @@ public class ActionLooper implements Runnable {
         rawTapBlocking(new RectF(w * 0.84f, h * 0.88f, w * 0.92f, h * 0.94f));
         Thread.sleep(550L);
 
-        if (!captureScreenBlocking() || lastScreenShot == null) return;
-        RectF labelRect = RocketOcrHelper.findMatchingTextRect(
-                lastScreenShot, 0.02f, 0.72f, 0.98f, 0.97f,
-                text -> EncounterPolicy.matchesBallLabel(text, ballType),
-                900L);
+        RectF labelRect = null;
+        int matchedPage = -1;
+        for (int page = 0; page < 2; page++) {
+            if (!captureScreenBlocking() || lastScreenShot == null) break;
+            labelRect = RocketOcrHelper.findMatchingTextRect(
+                    lastScreenShot, 0.02f, 0.72f, 0.98f, 0.97f,
+                    text -> EncounterPolicy.matchesBallLabel(text, ballType),
+                    900L);
+            if (labelRect != null) {
+                matchedPage = page + 1;
+                break;
+            }
+            if (page == 0) {
+                // Tiroir Poké Ball en grille verticale 2 colonnes (mesuré live : Poké/Hyper en ligne 1, Master dessous)
+                Path swipe = new Path();
+                swipe.moveTo(w * 0.50f, h * 0.88f);
+                swipe.lineTo(w * 0.50f, h * 0.72f);
+                GestureDescription.Builder gb = new GestureDescription.Builder();
+                gb.addStroke(new GestureDescription.StrokeDescription(swipe, 0, 260L));
+                dispatchGestureBlocking(gb.build(), "scrollBallDrawer");
+                Thread.sleep(450L);
+            }
+        }
 
         if (labelRect != null) {
+            missingBallType = null;
+            missingBallUntilMs = 0L;
             float tapX = labelRect.centerX();
             float tapY = Math.max(h * 0.76f, labelRect.centerY() - h * 0.045f);
-            Log.i(TAG, "Ball " + ballType + " trouvée -> sélection (" + Math.round(tapX) + "," + Math.round(tapY) + ")");
+            Log.i(TAG, "Ball " + ballType + " trouvée (page " + matchedPage + ") -> sélection ("
+                    + Math.round(tapX) + "," + Math.round(tapY) + ")");
             rawTapBlocking(new RectF(tapX - 20f, tapY - 20f, tapX + 20f, tapY + 20f));
             Thread.sleep(600L);
         } else {
-            Log.i(TAG, "Ball " + ballType + " introuvable (stock vide ?) -> fermeture tiroir");
+            missingBallType = ballType;
+            missingBallUntilMs = System.currentTimeMillis() + MISSING_ITEM_COOLDOWN_MS;
+            Log.i(TAG, "Ball " + ballType + " introuvable après 2 pages (stock vide ?) -> fermeture tiroir (pause 5 min)");
             rawTapBlocking(new RectF(w * 0.46f, h * 0.46f, w * 0.54f, h * 0.54f));
             Thread.sleep(400L);
         }
@@ -896,12 +1041,29 @@ public class ActionLooper implements Runnable {
         int fullH = getFullDisplayHeight();
         RectF boundingBox = model_encounter.getBoundingBox(boundingBoxIndex);
 
-        // Empêche les lancers en diagonale extrême sur faux positifs du détecteur
-        float finalX = Math.max(fullW * 0.34f, Math.min(fullW * 0.66f, boundingBox.centerX()));
-        // Réglable à chaud dans Parameters (pas besoin de rebuild)
-        float pct = controller.getThrowHeightPct() / 100f;
+        // Empêche les faux positifs du détecteur ML de décaler le lancer sur les côtés.
+        // Mesuré live (dbg_1.png) : en curveball, finalX=476 (0.44w) tombe plein centre sur le cercle ;
+        // finalX=581 (0.54w) part déjà trop à droite.
+        boolean curveball = controller.shouldCurveballThrow();
+        float minX = fullW * (curveball ? 0.44f : 0.42f);
+        float maxX = fullW * (curveball ? 0.53f : 0.58f);
+        float finalX = Math.max(minX, Math.min(maxX, boundingBox.centerX()));
+        // Hauteur adaptative selon la position verticale du cercle détecté (dépend vraiment du Pokémon) :
+        //   - Arbok (moyen/loin) : centerY ≈ 0.435h -> garde throw_height_pct configuré (54%).
+        //   - Grelaçon (proche/bas) : centerY ≈ 0.493h -> baisse auto vers ~46% au lieu de passer dessus.
+        float basePct = controller.getThrowHeightPct() / 100f;
+        float targetY = boundingBox.centerY();
+        float deltaPct = 0f;
+        if (targetY >= fullH * 0.30f && targetY <= fullH * 0.62f) {
+            float refY = fullH * 0.435f;
+            deltaPct = ((refY - targetY) / fullH) * 1.4f;
+            deltaPct = Math.max(-0.12f, Math.min(0.08f, deltaPct));
+        }
+        float pct = Math.max(0.32f, Math.min(0.68f, basePct + deltaPct));
         float finalY = Math.max(80f, pokeballCoords[1] - (fullH * pct));
         long throwDuration = Math.max(100L, controller.getThrowDurationMs());
+        Log.d(TAG, "manageThrow: circleY=" + Math.round(targetY) + " (" + Math.round(targetY * 100f / fullH)
+                + "%h) heightPct=" + controller.getThrowHeightPct() + "%->" + Math.round(pct * 100f) + "%");
 
         if (controller.shouldFastCatch() && !inShadowEncounter) {
             performActionFastThrow(pokeballCoords, finalX, finalY, throwDuration);
@@ -911,34 +1073,44 @@ public class ActionLooper implements Runnable {
     }
 
     private void performActionThrow(float[] pokeballCoords, float finalX, float finalY, long throwDuration) throws InterruptedException {
-        Path swipePath = new Path();
-        swipePath.moveTo(pokeballCoords[0], pokeballCoords[1]);
-        swipePath.lineTo(finalX, finalY);
+        boolean curveball = controller.shouldCurveballThrow();
+        ThrowPathBuilder.ThrowSpec spec = ThrowPathBuilder.buildSpec(
+                pokeballCoords[0], pokeballCoords[1], finalX, finalY,
+                getFullDisplayWidth(), getFullDisplayHeight(),
+                throwDuration, curveball);
+        Path swipePath = ThrowPathBuilder.buildPath(spec);
 
         Log.i(TAG, "Throw: ball=(" + Math.round(pokeballCoords[0]) + "," + Math.round(pokeballCoords[1])
                 + "->" + Math.round(finalX) + "," + Math.round(finalY)
-                + ") heightPct=" + controller.getThrowHeightPct() + "% throwMs=" + throwDuration
+                + ") heightPct=" + controller.getThrowHeightPct() + "% throwMs=" + spec.durationMs
+                + " curveball=" + curveball
+                + " ballType=" + controller.getBallType()
                 + (inShadowEncounter ? " [SHADOW]" : ""));
 
         GestureDescription.Builder gb = new GestureDescription.Builder();
-        gb.addStroke(new GestureDescription.StrokeDescription(swipePath, 0, throwDuration));
-        dispatchGestureBlocking(gb.build(), "throw");
+        gb.addStroke(new GestureDescription.StrokeDescription(swipePath, 0, spec.durationMs));
+        dispatchGestureBlocking(gb.build(), curveball ? "curveThrow" : "throw");
     }
 
     /**
      * Fast Catch 2 doigts propre via continueStroke() :
      *   1) Doigt 1 tire l'icône tiroir Pokéball (droite : 0.880w -> 0.775w, zéro conflit avec le geste retour bord gauche)
      *      pendant 150ms avec willContinue=true.
-     *   2) Doigt 1 reste IMMOBILE à 0.775w pendant que Doigt 2 lance la Pokéball avec les réglages calibrés à chaud.
-     *   3) Après l'impact (~450ms), Doigt 1 relâche -> le tiroir s'ouvre -> tap centre (ferme le tiroir) -> tap Fuite.
+     *   2) Doigt 1 reste IMMOBILE à 0.775w pendant que Doigt 2 lance la Pokéball avec les réglages calibrés à chaud
+     *      (droit ou curveball via ThrowPathBuilder, dont la boucle reste strictement <= 0.68w).
+     *   3) Après l'impact (~550ms après le lâcher), Doigt 1 relâche -> le tiroir s'ouvre -> tap centre -> tap Fuite.
      */
     private void performActionFastThrow(float[] pokeballCoords, float finalX, float finalY, long throwDuration) throws InterruptedException {
         final int w = getFullDisplayWidth();
         final int h = getFullDisplayHeight();
+        final boolean curveball = controller.shouldCurveballThrow();
+        final ThrowPathBuilder.ThrowSpec spec = ThrowPathBuilder.buildSpec(
+                pokeballCoords[0], pokeballCoords[1], finalX, finalY,
+                w, h, throwDuration, curveball);
 
         float drawerStartX = w * 0.880f;
-        float drawerHoldX = w * 0.775f;
-        float drawerY = h * 0.909f;
+        float drawerHoldX = w * ThrowPathBuilder.FAST_CATCH_DRAWER_HOLD_X_RATIO;
+        float drawerY = h * ThrowPathBuilder.FAST_CATCH_DRAWER_Y_RATIO;
 
         Path dragPath = new Path();
         dragPath.moveTo(drawerStartX, drawerY);
@@ -952,7 +1124,9 @@ public class ActionLooper implements Runnable {
         Log.i(TAG, "FastThrow: drawer=(" + Math.round(drawerStartX) + "->" + Math.round(drawerHoldX) + "," + Math.round(drawerY)
                 + ") ball=(" + Math.round(pokeballCoords[0]) + "," + Math.round(pokeballCoords[1])
                 + "->" + Math.round(finalX) + "," + Math.round(finalY)
-                + ") heightPct=" + controller.getThrowHeightPct() + "% throwMs=" + throwDuration);
+                + ") heightPct=" + controller.getThrowHeightPct() + "% throwMs=" + spec.durationMs
+                + " curveball=" + curveball
+                + " ballType=" + controller.getBallType());
 
         if (!dispatchGestureBlocking(g1.build(), "fastCatchDrag")) {
             Log.w(TAG, "FastThrow phase 1 échouée -> repli sur lancer simple");
@@ -964,21 +1138,56 @@ public class ActionLooper implements Runnable {
         holdPath.moveTo(drawerHoldX, drawerY);
         holdPath.lineTo(drawerHoldX, drawerY);
 
-        Path throwPath = new Path();
-        throwPath.moveTo(pokeballCoords[0], pokeballCoords[1]);
-        throwPath.lineTo(finalX, finalY);
+        if (curveball) {
+            // Curveball 2-phases via continueStroke() :
+            //   2a) Boucle de rotation horaire seule (200ms) -> déclenche le spin sans freiner le lancer.
+            //   2b) Lâcher rapide à la vitesse prouvée (throwDuration, ~180ms -> ~7 px/ms) pour atteindre
+            //       le plan Z d'Arbok au lieu de tomber court devant lui (impact_zoom.png).
+            long spinStartMs = 30L;
+            long spinDurationMs = 200L;
+            long phase2aHoldMs = spinStartMs + spinDurationMs;
 
-        long throwStartMs = 30L;
-        // Maintenir le doigt tiroir ~550ms après le lâcher pour couvrir l'impact de la balle
-        long holdDurationMs = throwStartMs + throwDuration + 550L;
+            Path spinPath = ThrowPathBuilder.buildSpinPath(spec);
+            Path releasePath = ThrowPathBuilder.buildReleasePath(spec);
 
-        GestureDescription.Builder g2 = new GestureDescription.Builder();
-        g2.addStroke(dragStroke.continueStroke(holdPath, 0L, holdDurationMs, false));
-        g2.addStroke(new GestureDescription.StrokeDescription(throwPath, throwStartMs, throwDuration));
+            GestureDescription.StrokeDescription hold2a =
+                    dragStroke.continueStroke(holdPath, 0L, phase2aHoldMs, true);
+            GestureDescription.StrokeDescription spinStroke =
+                    new GestureDescription.StrokeDescription(spinPath, spinStartMs, spinDurationMs, true);
 
-        if (!dispatchGestureBlocking(g2.build(), "fastCatchThrow")) {
-            Log.w(TAG, "FastThrow phase 2 annulée");
-            return;
+            GestureDescription.Builder g2a = new GestureDescription.Builder();
+            g2a.addStroke(hold2a);
+            g2a.addStroke(spinStroke);
+
+            if (!dispatchGestureBlocking(g2a.build(), "fastCatchSpin")) {
+                Log.w(TAG, "FastThrow phase 2a (spin) annulée");
+                return;
+            }
+
+            long releaseDurationMs = Math.max(ThrowPathBuilder.MIN_THROW_DURATION_MS, throwDuration);
+            long hold2bMs = releaseDurationMs + ThrowPathBuilder.FAST_CATCH_POST_RELEASE_HOLD_MS;
+
+            GestureDescription.Builder g2b = new GestureDescription.Builder();
+            g2b.addStroke(hold2a.continueStroke(holdPath, 0L, hold2bMs, false));
+            g2b.addStroke(spinStroke.continueStroke(releasePath, 0L, releaseDurationMs, false));
+
+            if (!dispatchGestureBlocking(g2b.build(), "fastCatchCurveRelease")) {
+                Log.w(TAG, "FastThrow phase 2b (release) annulée");
+                return;
+            }
+        } else {
+            Path throwPath = ThrowPathBuilder.buildPath(spec);
+            long throwStartMs = 30L;
+            long holdDurationMs = ThrowPathBuilder.computeFastCatchHoldDurationMs(throwStartMs, spec.durationMs);
+
+            GestureDescription.Builder g2 = new GestureDescription.Builder();
+            g2.addStroke(dragStroke.continueStroke(holdPath, 0L, holdDurationMs, false));
+            g2.addStroke(new GestureDescription.StrokeDescription(throwPath, throwStartMs, spec.durationMs));
+
+            if (!dispatchGestureBlocking(g2.build(), "fastCatchThrow")) {
+                Log.w(TAG, "FastThrow phase 2 annulée");
+                return;
+            }
         }
 
         // Fermer le tiroir Pokéball (tap centre) puis attendre que le Pokémon entre dans la balle
@@ -1026,6 +1235,306 @@ public class ActionLooper implements Runnable {
         performBackAndWait();
         RectF centerBoxDisplay = new RectF(0, 0, getFullDisplayWidth(), getFullDisplayHeight());
         tapBlocking(centerBoxDisplay);
+        if (controller.shouldAutoIncubateEggs()) {
+            pendingEggIncubation = true;
+            Log.i(TAG, "Éclosion détectée -> auto-incubation planifiée au retour sur la carte");
+        }
+    }
+
+    /**
+     * Ouvre l'écran des Œufs depuis la carte, scanne la grille 3x3 par OCR,
+     * place les plus gros œufs (>= 5 km) dans les incubateurs premium possédés
+     * et le plus petit œuf dans l'incubateur normal/infini (ne jamais rien acheter).
+     */
+    private void openEggsScreenAndIncubate() throws InterruptedException {
+        int w = getFullDisplayWidth();
+        int h = getFullDisplayHeight();
+        Log.i(TAG, "Auto-incubation : ouverture du menu -> POKÉMON -> ŒUFS");
+
+        try {
+            // 1. Menu bas (0.50w, 0.93h) -> POKÉMON (0.222w, 0.836h mesuré sur pogo_menu.png) -> onglet ŒUFS (0.82w, 0.08h)
+            rawTapBlocking(new RectF(w * 0.45f, h * 0.90f, w * 0.55f, h * 0.96f));
+            Thread.sleep(700L);
+            rawTapBlocking(new RectF(w * 0.17f, h * 0.80f, w * 0.27f, h * 0.87f));
+            Thread.sleep(950L);
+            rawTapBlocking(new RectF(w * 0.72f, h * 0.05f, w * 0.92f, h * 0.11f));
+            Thread.sleep(900L);
+
+            // 2. Vérification OCR de l'onglet ŒUFS / EGGS
+            if (!captureScreenBlocking() || lastScreenShot == null) {
+                Log.w(TAG, "Auto-incubation : capture écran impossible, annulation");
+                rawTapBlocking(new RectF(w * 0.45f, h * 0.910f, w * 0.55f, h * 0.960f));
+                Thread.sleep(600L);
+                return;
+            }
+            String topTabOcr = RocketOcrHelper.recognizeRegion(lastScreenShot, 0.65f, 0.04f, 0.98f, 0.11f, 900L);
+            if (!EggIncubationPolicy.isEggsTabLabel(topTabOcr)) {
+                Log.w(TAG, "Auto-incubation : onglet ŒUFS/EGGS non confirmé (ocr=\"" + topTabOcr + "\"), retour carte");
+                rawTapBlocking(new RectF(w * 0.45f, h * 0.910f, w * 0.55f, h * 0.960f));
+                Thread.sleep(600L);
+                return;
+            }
+            incubateOnCurrentEggsScreen(w, h);
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Auto-incubation erreur", e);
+            rawTapBlocking(new RectF(w * 0.45f, h * 0.910f, w * 0.55f, h * 0.960f));
+            Thread.sleep(600L);
+        }
+    }
+
+    /**
+     * Détecte le badge circulaire orange d'incubateur vide au-dessus de l'avatar dresseur
+     * (calibré live sur egg_debug_now.png : orange=0.14, white=0.26 vs 0.00 / 0.00 sans badge).
+     */
+    private boolean hasEmptyIncubatorBadge(Bitmap bmp) {
+        if (bmp == null) return false;
+        int w = bmp.getWidth();
+        int h = bmp.getHeight();
+        float[] hsv = new float[3];
+        int orange = 0;
+        int white = 0;
+        int total = 0;
+        int y0 = Math.round(h * 0.79f);
+        int y1 = Math.round(h * 0.87f);
+        int x0 = Math.round(w * 0.07f);
+        int x1 = Math.round(w * 0.21f);
+        for (int y = y0; y <= y1; y += 6) {
+            for (int x = x0; x <= x1; x += 6) {
+                android.graphics.Color.colorToHSV(bmp.getPixel(x, y), hsv);
+                total++;
+                if (hsv[0] >= 5f && hsv[0] <= 38f && hsv[1] >= 0.40f && hsv[2] >= 0.65f) {
+                    orange++;
+                }
+                if (hsv[1] <= 0.25f && hsv[2] >= 0.78f) {
+                    white++;
+                }
+            }
+        }
+        return total > 0 && ((float) orange / total) >= 0.08f && ((float) white / total) >= 0.12f;
+    }
+
+    /**
+     * Test ultra-rapide (100% Twilight-independent) détectant la barre pâle + soulignement de l'onglet
+     * ŒUFS actif par contraste relatif avant de déclencher l'OCR (évite tout coût OCR sur la carte).
+     * Vérifié live sur egg_grid_exact.png : pale V≈0.88, underline V≈0.59 (différence ≈0.29).
+     */
+    private boolean isPaleEggsTabBar(Bitmap bmp) {
+        if (bmp == null) return false;
+        int w = bmp.getWidth();
+        int h = bmp.getHeight();
+        float[] hsv = new float[3];
+        int paleHits = 0;
+        float paleSumV = 0f;
+        int yPale = Math.round(h * 0.06f);
+        for (int x = Math.round(w * 0.10f); x <= Math.round(w * 0.90f); x += Math.round(w * 0.10f)) {
+            android.graphics.Color.colorToHSV(bmp.getPixel(x, yPale), hsv);
+            if (hsv[2] >= 0.55f && hsv[1] <= 0.40f) {
+                paleHits++;
+                paleSumV += hsv[2];
+            }
+        }
+        if (paleHits < 6) return false;
+        float avgPaleV = paleSumV / paleHits;
+
+        // Chercher le trait de soulignement actif (~3-5 px d'épaisseur) à y=[0.120h..0.132h] sous ŒUFS (x=[0.73w..0.88w])
+        int yStart = Math.round(h * 0.120f);
+        int yEnd = Math.round(h * 0.132f);
+        for (int yLine = yStart; yLine <= yEnd; yLine += 2) {
+            int contrastHits = 0;
+            for (int x = Math.round(w * 0.73f); x <= Math.round(w * 0.88f); x += Math.round(w * 0.025f)) {
+                android.graphics.Color.colorToHSV(bmp.getPixel(x, yLine), hsv);
+                if (avgPaleV - hsv[2] >= 0.18f) {
+                    contrastHits++;
+                }
+            }
+            if (contrastHits >= 4) return true;
+        }
+        return false;
+    }
+
+    /**
+     * Scanne l'onglet ŒUFS actuellement affiché (4x3 : 9 principaux + 3 bonus en bas),
+     * place les plus gros (>= 5 km) dans les incubateurs premium possédés et le plus petit
+     * dans l'incubateur normal/infini, puis ferme vers la carte.
+     */
+    private void incubateOnCurrentEggsScreen(int w, int h) throws InterruptedException {
+        try {
+            // 3. Scan de la grille 4x3 (9 œufs principaux + 3 œufs "Espace de stockage bonus" en bas)
+            float[] cols = new float[]{0.18f, 0.50f, 0.82f};
+            float[] rows = new float[]{0.245f, 0.390f, 0.535f, 0.785f};
+            List<EggIncubationPolicy.EggSlot> eggs = new ArrayList<>();
+            for (int r = 0; r < rows.length; r++) {
+                for (int c = 0; c < cols.length; c++) {
+                    int idx = r * cols.length + c;
+                    float left = Math.max(0.02f, cols[c] - 0.14f);
+                    float right = Math.min(0.98f, cols[c] + 0.14f);
+                    float top = rows[r] + 0.025f;
+                    float bottom = Math.min(0.95f, rows[r] + 0.085f);
+                    String label = RocketOcrHelper.recognizeRegion(lastScreenShot, left, top, right, bottom, 700L);
+                    int dist = EggIncubationPolicy.parseEggDistanceKm(label);
+                    if (dist > 0) {
+                        boolean unincubated = EggIncubationPolicy.isUnincubatedLabel(label);
+                        eggs.add(new EggIncubationPolicy.EggSlot(idx, dist, !unincubated));
+                        Log.d(TAG, "Œuf slot " + idx + " : ocr=\"" + label + "\" dist=" + dist + "km unincubated=" + unincubated);
+                    }
+                }
+            }
+
+            if (eggs.isEmpty()) {
+                Log.i(TAG, "Auto-incubation : aucun œuf lisible détecté");
+                return;
+            }
+
+            // 4. Étape A : plus gros œufs (>= 5 km) -> incubateurs PREMIUM possédés (max 3 essais)
+            for (int attempt = 0; attempt < 3; attempt++) {
+                int largestIdx = EggIncubationPolicy.pickLargestEggIndex(
+                        eggs, EggIncubationPolicy.DEFAULT_PREMIUM_MIN_DISTANCE_KM);
+                if (largestIdx < 0) break;
+                Log.i(TAG, "Auto-incubation [A/Premium] : essai slot " + largestIdx);
+                if (!tryIncubateEgg(largestIdx, cols, rows, EggIncubationPolicy.IncubatorKind.PREMIUM)) {
+                    Log.i(TAG, "Auto-incubation [A/Premium] : aucun incubateur premium possédé disponible");
+                    break;
+                }
+                markEggIncubated(eggs, largestIdx);
+            }
+
+            // 5. Étape B : plus petit œuf -> incubateur NORMAL_INFINITE
+            int smallestIdx = EggIncubationPolicy.pickSmallestEggIndex(eggs);
+            if (smallestIdx >= 0) {
+                Log.i(TAG, "Auto-incubation [B/Normal] : essai slot " + smallestIdx);
+                if (tryIncubateEgg(smallestIdx, cols, rows, EggIncubationPolicy.IncubatorKind.NORMAL_INFINITE)) {
+                    markEggIncubated(eggs, smallestIdx);
+                } else {
+                    Log.i(TAG, "Auto-incubation [B/Normal] : incubateur infini non disponible");
+                }
+            }
+        } finally {
+            // 6. Fermeture propre vers la carte via X (0.50w, 0.935h)
+            Log.i(TAG, "Auto-incubation : fermeture écran ŒUFS -> retour carte");
+            rawTapBlocking(new RectF(w * 0.45f, h * 0.910f, w * 0.55f, h * 0.960f));
+            Thread.sleep(600L);
+        }
+    }
+
+    private void markEggIncubated(List<EggIncubationPolicy.EggSlot> eggs, int idx) {
+        for (int i = 0; i < eggs.size(); i++) {
+            EggIncubationPolicy.EggSlot slot = eggs.get(i);
+            if (slot.index == idx) {
+                eggs.set(i, new EggIncubationPolicy.EggSlot(slot.index, slot.distanceKm, true));
+                return;
+            }
+        }
+    }
+
+    /**
+     * Tente d'incuber l'œuf à l'index donné avec le type d'incubateur demandé.
+     * Rejette strictement tout élément FORBIDDEN_SHOP / boutique / achat.
+     */
+    private boolean tryIncubateEgg(int eggIdx, float[] cols, float[] rows,
+                                   EggIncubationPolicy.IncubatorKind desiredKind) throws InterruptedException {
+        int w = getFullDisplayWidth();
+        int h = getFullDisplayHeight();
+        int r = eggIdx / 3;
+        int c = eggIdx % 3;
+
+        rawTapBlocking(new RectF(
+                w * (cols[c] - 0.06f), h * (rows[r] - 0.04f),
+                w * (cols[c] + 0.06f), h * (rows[r] + 0.04f)));
+        Thread.sleep(700L);
+
+        if (!captureScreenBlocking() || lastScreenShot == null) {
+            performBackAndWait();
+            return false;
+        }
+
+        // Vérifier le bouton vert INCUBER / INCUBATE par OCR (mesuré live à y=0.634h sur egg_10km_popup.png)
+        RectF incubateBtn = RocketOcrHelper.findMatchingTextRect(
+                lastScreenShot, 0.20f, 0.57f, 0.80f, 0.71f,
+                EggIncubationPolicy::isIncubateButtonLabel, 900L);
+        if (incubateBtn == null) {
+            Log.d(TAG, "Auto-incubation : bouton INCUBER/INCUBATE introuvable pour slot " + eggIdx);
+            rawTapBlocking(new RectF(w * 0.45f, h * 0.910f, w * 0.55f, h * 0.960f));
+            Thread.sleep(500L);
+            return false;
+        }
+
+        rawTapBlocking(incubateBtn);
+        Thread.sleep(750L);
+
+        if (!captureScreenBlocking() || lastScreenShot == null) {
+            performBackAndWait();
+            return false;
+        }
+
+        // Inspecter la ligne des libellés du carrousel d'incubateurs (mesuré live à y=0.855h : "∞", "ENCORE 1", "ENCORE 2").
+        // L'icône boutique est à y=0.935h en bas à droite -> jamais incluse dans [0.80h..0.90h].
+        RectF incubatorRect = RocketOcrHelper.findMatchingTextRect(
+                lastScreenShot, 0.04f, 0.80f, 0.96f, 0.90f,
+                text -> EggIncubationPolicy.classifyIncubatorLabel(text) == desiredKind,
+                900L);
+        if (incubatorRect == null && desiredKind == EggIncubationPolicy.IncubatorKind.NORMAL_INFINITE) {
+            // Fallback visuel Twilight-safe pour l'incubateur infini orange (base orange vive à y=0.79h..0.84h)
+            incubatorRect = findOrangeInfiniteIncubatorRect(lastScreenShot);
+        }
+        if (incubatorRect == null) {
+            Log.d(TAG, "Auto-incubation : aucun incubateur " + desiredKind + " trouvé (boutique ignorée)");
+            rawTapBlocking(new RectF(w * 0.45f, h * 0.910f, w * 0.55f, h * 0.960f));
+            Thread.sleep(500L);
+            return false;
+        }
+
+        // Double vérification anti-boutique autour de la zone sélectionnée
+        float lPct = Math.max(0.0f, (incubatorRect.left / w) - 0.06f);
+        float tPct = Math.max(0.0f, (incubatorRect.top / h) - 0.12f);
+        float rPct = Math.min(1.0f, (incubatorRect.right / w) + 0.06f);
+        float bPct = Math.min(1.0f, (incubatorRect.bottom / h) + 0.04f);
+        String cardOcr = RocketOcrHelper.recognizeRegion(lastScreenShot, lPct, tPct, rPct, bPct, 700L);
+        if (EggIncubationPolicy.classifyIncubatorLabel(cardOcr) == EggIncubationPolicy.IncubatorKind.FORBIDDEN_SHOP) {
+            Log.w(TAG, "Auto-incubation : sécurité boutique déclenchée sur \"" + cardOcr + "\" -> ANNULATION");
+            rawTapBlocking(new RectF(w * 0.45f, h * 0.910f, w * 0.55f, h * 0.960f));
+            Thread.sleep(500L);
+            return false;
+        }
+
+        float tapX = incubatorRect.centerX();
+        float tapY = h * 0.80f; // Centre exact du cylindre d'incubateur (mesuré live sur egg_incubator_carousel.png)
+        Log.i(TAG, "Auto-incubation : sélection incubateur " + desiredKind + " en (" + Math.round(tapX) + "," + Math.round(tapY) + ")");
+        rawTapBlocking(new RectF(tapX - 24f, tapY - 24f, tapX + 24f, tapY + 24f));
+        Thread.sleep(900L);
+        return true;
+    }
+
+    /** Fallback HSV pour localiser l'incubateur normal/infini (base orange vive à y=[0.77h..0.84h]). */
+    private RectF findOrangeInfiniteIncubatorRect(Bitmap bmp) {
+        if (bmp == null) return null;
+        int w = bmp.getWidth();
+        int h = bmp.getHeight();
+        float[] hsv = new float[3];
+        int x0 = Math.round(w * 0.04f);
+        int x1 = Math.round(w * 0.90f);
+        int y0 = Math.round(h * 0.77f);
+        int y1 = Math.round(h * 0.84f);
+        // Chercher la colonne de largeur ~0.16w ayant le plus de pixels orange vif (base de l'incubateur infini)
+        int bestHits = 0;
+        int bestCenterX = -1;
+        int halfWin = Math.round(w * 0.08f);
+        for (int cx = x0 + halfWin; cx <= x1 - halfWin; cx += Math.round(w * 0.04f)) {
+            int hits = 0;
+            for (int y = y0; y <= y1; y += 6) {
+                for (int x = cx - halfWin; x <= cx + halfWin; x += 6) {
+                    android.graphics.Color.colorToHSV(bmp.getPixel(x, y), hsv);
+                    if (hsv[0] >= 12f && hsv[0] <= 42f && hsv[1] >= 0.45f && hsv[2] >= 0.55f) {
+                        hits++;
+                    }
+                }
+            }
+            if (hits > bestHits) {
+                bestHits = hits;
+                bestCenterX = cx;
+            }
+        }
+        if (bestHits < 35 || bestCenterX < 0) return null;
+        return new RectF(bestCenterX - halfWin, y0, bestCenterX + halfWin, y1);
     }
 
     private void taskMenusScreen() throws InterruptedException {
@@ -1354,21 +1863,24 @@ public class ActionLooper implements Runnable {
                 + " filtre=\"" + searchQuery + "\"");
 
         if (activeRocketType != TeamRocketPolicy.RocketOpponentType.UNKNOWN) {
-            selectMatchingSavedParty(w, h);
+            boolean matchedSaved = selectMatchingSavedParty(w, h);
+            if (!matchedSaved) {
+                pickDynamicCounters(w, h, searchQuery);
+            }
         }
 
         rawTapBlocking(RocketAnalyzer.usePartyButtonRect(w, h));
         Thread.sleep(800L);
     }
 
-    private void selectMatchingSavedParty(int w, int h) throws InterruptedException {
+    private boolean selectMatchingSavedParty(int w, int h) throws InterruptedException {
         String currentTitle = RocketOcrHelper.recognizeRegion(lastScreenShot, 0.12f, 0.565f, 0.84f, 0.625f, 800L);
         String prevNorm = TeamRocketPolicy.normalizeOcrText(currentTitle);
         Log.i(TAG, "Équipe initiale affichée : \"" + prevNorm + "\"");
 
         if (TeamRocketPolicy.partyNameMatchesCounters(currentTitle, activeRocketType)) {
             Log.i(TAG, "L'équipe actuelle correspond déjà aux contres de " + activeRocketType);
-            return;
+            return true;
         }
 
         int swipesMoved = 0;
@@ -1381,7 +1893,7 @@ public class ActionLooper implements Runnable {
             Thread.sleep(450L);
 
             if (!captureScreenBlocking() || !RocketAnalyzer.isRocketPartyScreen(lastScreenShot)) {
-                return;
+                return false;
             }
 
             String nextTitle = RocketOcrHelper.recognizeRegion(lastScreenShot, 0.12f, 0.565f, 0.84f, 0.625f, 800L);
@@ -1413,6 +1925,99 @@ public class ActionLooper implements Runnable {
                 Thread.sleep(320L);
             }
         }
+        return matched;
+    }
+
+    /**
+     * Fallback dynamique lorsque aucune équipe enregistrée ne correspond au type Rocket :
+     * ouvre chaque slot (0, 1, 2), injecte la requête FR/EN dans le champ de recherche
+     * d'accessibilité si exposé par le jeu, puis sélectionne un Pokémon distinct de la 1re ligne.
+     * Si aucun champ EditText n'est exposé (rendu Unity pur), revient proprement via BACK.
+     */
+    private void pickDynamicCounters(int w, int h, String searchQuery) throws InterruptedException {
+        if (searchQuery == null || searchQuery.isEmpty()) return;
+        Log.i(TAG, "Sélection dynamique de contres pour " + activeRocketType + " (filtre=\"" + searchQuery + "\")");
+
+        for (int slot = 0; slot < 3; slot++) {
+            if (slot > 0) {
+                if (!captureScreenBlocking() || !RocketAnalyzer.isRocketPartyScreen(lastScreenShot)) {
+                    Log.i(TAG, "Écran équipe Rocket quitté avant le slot " + slot + " -> arrêt fallback");
+                    return;
+                }
+            }
+
+            rawTapBlocking(RocketAnalyzer.partySlotRect(w, h, slot));
+            Thread.sleep(650L);
+
+            AccessibilityNodeInfo searchNode = findEditableSearchNode(service.getRootInActiveWindow(), 0);
+            if (searchNode == null) {
+                Log.i(TAG, "Aucun champ de recherche accessible exposé (Unity) -> BACK vers équipe");
+                performBackAndWait();
+                return;
+            }
+
+            boolean textSet;
+            try {
+                Bundle args = new Bundle();
+                args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, searchQuery);
+                textSet = searchNode.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "ACTION_SET_TEXT impossible sur le champ de recherche", e);
+                textSet = false;
+            } finally {
+                try {
+                    searchNode.recycle();
+                } catch (IllegalStateException ignored) {}
+            }
+
+            if (!textSet) {
+                Log.i(TAG, "Échec ACTION_SET_TEXT -> BACK vers équipe");
+                performBackAndWait();
+                return;
+            }
+
+            Thread.sleep(500L);
+            rawTapBlocking(RocketAnalyzer.pickerResultSlotRect(w, h, slot));
+            Thread.sleep(550L);
+        }
+    }
+
+    /**
+     * Recherche récursivement un champ texte éditable (isEditable() ou *EditText) dans l'arbre
+     * d'accessibilité. Recycle tous les nœuds non retournés ; l'appelant doit recycler le résultat.
+     */
+    private AccessibilityNodeInfo findEditableSearchNode(AccessibilityNodeInfo node, int depth) {
+        if (node == null) return null;
+        if (depth > 24) {
+            try {
+                node.recycle();
+            } catch (IllegalStateException ignored) {}
+            return null;
+        }
+        try {
+            CharSequence cls = node.getClassName();
+            boolean isEditText = cls != null && cls.toString().endsWith("EditText");
+            if (node.isEditable() || isEditText) {
+                return node;
+            }
+
+            int childCount = node.getChildCount();
+            for (int i = 0; i < childCount; i++) {
+                AccessibilityNodeInfo child = node.getChild(i);
+                if (child == null) continue;
+                AccessibilityNodeInfo found = findEditableSearchNode(child, depth + 1);
+                if (found != null) {
+                    node.recycle();
+                    return found;
+                }
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Erreur parcours AccessibilityNodeInfo", e);
+        }
+        try {
+            node.recycle();
+        } catch (IllegalStateException ignored) {}
+        return null;
     }
 
     /**
@@ -1452,8 +2057,43 @@ public class ActionLooper implements Runnable {
         rapidTapBurstBlocking(RocketAnalyzer.fastAttackTapRect(w, h), 4, 210L, 0L);
     }
 
+    /**
+     * Vérification OCR stricte de l'écran récompenses Rocket (SAUVER LE POKÉMON).
+     * Empêche tout faux positif sur la fiche Pokémon (où RECHARGER est aussi une pilule verte à y=0.704h).
+     */
+    private boolean confirmRocketRewardViaOcr(Bitmap screenshot) {
+        String raw = RocketOcrHelper.recognizeRegion(screenshot, 0.14f, 0.65f, 0.86f, 0.76f, 700L);
+        String norm = TeamRocketPolicy.normalizeOcrText(raw);
+        Log.d(TAG, "OCR confirmRocketReward: \"" + norm + "\"");
+        if (norm.contains("recharger") || norm.contains("power") || norm.contains("evolu")
+                || norm.contains("purif") || norm.contains("nouvelle") || norm.contains("new attack")) {
+            return false;
+        }
+        return norm.contains("sauver") || norm.contains("rescue");
+    }
+
+    /**
+     * Vérification OCR stricte de l'écran d'équipe Rocket (UTILISER CETTE ÉQUIPE).
+     * Empêche tout faux positif sur la popup "RECHARGER: <NOM>" (qui a aussi une pilule verte à y=0.867h).
+     */
+    private boolean confirmRocketPartyViaOcr(Bitmap screenshot) {
+        String raw = RocketOcrHelper.recognizeRegion(screenshot, 0.18f, 0.82f, 0.82f, 0.91f, 700L);
+        String norm = TeamRocketPolicy.normalizeOcrText(raw);
+        Log.d(TAG, "OCR confirmRocketParty: \"" + norm + "\"");
+        if (norm.contains("recharger") || norm.contains("power") || norm.contains("evolu")
+                || norm.contains("annuler") || norm.contains("cancel")) {
+            return false;
+        }
+        return norm.contains("utiliser") || norm.contains("use this")
+                || norm.contains("equipe") || norm.contains("party");
+    }
+
     /** Team GO Rocket : écran récompenses -> active inShadowEncounter pour protéger le Pokémon obscur. */
     private void taskRocketRewardScreen() throws InterruptedException {
+        if (!confirmRocketRewardViaOcr(lastScreenShot)) {
+            Log.w(TAG, "taskRocketRewardScreen() annulé (OCR != SAUVER)");
+            return;
+        }
         inShadowEncounter = true;
         if (!controller.shouldRocketBattleEnabled()) return;
         int w = getFullDisplayWidth();

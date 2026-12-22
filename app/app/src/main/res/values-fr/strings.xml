@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name" translatable="false">RegiBot</string>
-    <string name="app_release_version" translatable="false">0.1.1</string>
+    <string name="app_release_version" translatable="false">1.2</string>
 
     <string name="displayText_loading">Chargement</string>
     <string name="displayText_ready">Tout est prêt ! Appuyez sur lecture</string>
@@ -43,6 +43,7 @@
     <string name="actionElement_node">Récolter les nœuds</string>
 
     <string name="config_fast_catch">Capture rapide</string>
+    <string name="config_curveball_throw">Lancer à effet (curveball)</string>
     <string name="config_throw_boost">Boost de lancer</string>
     <string name="config_fixed_pokeball">Utiliser une position de Poké Ball prédéfinie</string>
     <string name="config_save_coords">Détecter et sauvegarder la position</string>
@@ -65,11 +66,14 @@
     <string name="config_friendship_guard">Ne jamais monter de niveau d’amitié</string>
     <string name="config_rocket_battle">Combats Team GO Rocket</string>
     <string name="config_rocket_shield_policy">Politique de boucliers</string>
+    <string name="config_auto_incubate_eggs">Auto-incubation après éclosion</string>
+    <string name="config_desc_auto_incubate_eggs">Ouvre les Œufs après éclosion : plus petit dans l’incubateur infini, plus gros (>= 5 km) dans les incubateurs premium possédés (n’achète jamais)</string>
     <string name="shield_policy_always">Toujours</string>
     <string name="shield_policy_leaders_only">Chefs &amp; Ronflex</string>
     <string name="shield_policy_never">Jamais</string>
 
     <string name="config_desc_fast_catch">Utilise la méthode de capture rapide. Plus rapide mais peut échouer.</string>
+    <string name="config_desc_curveball_throw">Fait tourner la Poké Ball avant le lancer pour un bonus de capture. Compatible capture rapide.</string>
     <string name="config_desc_throw_boost">Augmente la puissance des lancers en pourcentage. Atteint les Pokémon lointains mais baisse la précision</string>
     <string name="config_desc_fixed_pokeball">Utilise des coordonnées basées sur la taille de l’écran. Plus rapide mais peut manquer des clics. </string>
     <string name="config_desc_save_coords">Détecte la position une fois et la sauvegarde</string>
@@ -90,6 +94,7 @@
 
     <string name="preferences_key_priority_list" translatable="false">settings_priority_list</string>
     <string name="preferences_key_fast_catch" translatable="false">settings_fast_catch</string>
+    <string name="preferences_key_curveball_throw" translatable="false">settings_curveball_throw</string>
     <string name="preferences_key_fixed_pokeball" translatable="false">settings_fixed_pokeball</string>
     <string name="preferences_key_throw_boost" translatable="false">settings_throw_boost</string>
     <string name="preferences_key_save_coords" translatable="false">settings_save_coords</string>
@@ -114,6 +119,7 @@
     <string name="preferences_key_gift_pin" translatable="false">settings_gift_pin</string>
     <string name="preferences_key_friendship_guard" translatable="false">settings_friendship_guard</string>
     <string name="preferences_key_rocket_battle_enabled" translatable="false">settings_rocket_battle_enabled</string>
+    <string name="preferences_key_auto_incubate_eggs" translatable="false">settings_auto_incubate_eggs</string>
     <string name="preferences_key_rocket_shield_policy" translatable="false">settings_rocket_shield_policy</string>
     <string name="preferences_key_throw_height_pct" translatable="false">settings_throw_height_pct</string>
     <string name="preferences_key_throw_duration_ms" translatable="false">settings_throw_duration_ms</string>

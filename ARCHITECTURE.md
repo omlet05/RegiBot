@@ -35,7 +35,7 @@ graph TD
     subgraph Execution_Layer["Execution & Vision Engine"]
         Looper["ActionLooper (CountDownLatch Background Loop)"]
         ModelHandler["ModelHandler (LiteRT Classifier / MediaPipe Detectors / Predictor)"]
-        FriendshipAn["FriendshipAnalyzer (HSV Friends, Hearts & Postcard)"]
+        GiftAn["FriendshipAnalyzer (HSV Friends, Hearts & Sticker/Postcard Rects)"]
         RocketAn["RocketAnalyzer (HSV Dialogue, Party, Charged Moves & Shield)"]
         OcrHelper["RocketOcrHelper (ML Kit Text Recognition + Line Locator)"]
         Assets["assets/ (.tflite Models & labels_classifier.txt)"]
@@ -68,7 +68,7 @@ graph TD
     Looper --> GiftPolicy
     Looper --> RocketPolicy
     Looper --> ModelHandler
-    Looper --> FriendshipAn
+    Looper --> GiftAn
     Looper --> RocketAn
     Looper --> OcrHelper
     ModelHandler --> Assets
@@ -90,7 +90,7 @@ graph TD
 | **Application** | `app/app/src/main/java/.../regibot/` | `RegibotApplication` | Application entry point and `CrashLogger` initialization. |
 | **UI Layer** | `.../regibot/` | `MainActivity`, `NavigationActivity` | Host navigation container, bottom navigation bar, and app launch flow. |
 | | `.../regibot/` | `PermissionActivity`, `WebviewActivity` | Overlay (`SYSTEM_ALERT_WINDOW`) and Accessibility permission setup; embedded documentation viewer. |
-| | `.../ui/fragment/` | `HomeFragment` | START/STOP button (with safe service-binding guard), Pokémon GO launcher, draggable priority list, catch switches (`fastCatch`, `throwBoost`, `fixedPokeball`, `saveCoords`), **Ball & Berry spinners**, Gift master + sub-switches (`giftOpen`, `giftSend`, `giftPin`, `friendshipGuard`), and Team GO Rocket toggle + Shield Policy spinner. |
+| | `.../regibot/ui/fragment/` | `HomeFragment` | START/STOP button (with safe service-binding guard), Pokémon GO launcher, draggable priority list, catch switches (`fastCatch`, `throwBoost`, `fixedPokeball`, `saveCoords`), **Ball & Berry spinners**, Gift master + sub-switches (`giftOpen`, `giftSend`, `giftPin` -> sticker-before-send, `friendshipGuard`), and Team GO Rocket toggle + Shield Policy spinner. |
 | | `.../ui/fragment/` | `ParamsFragment` | Live hot-reloaded tuning: `throw_height_pct` (20–80%, default `54%`), `throw_duration_ms` (100–600 ms, default `180 ms`), cycle interval, wait timeout, max results, throw power boost, and ML confidence thresholds. |
 | | `.../ui/fragment/` | `MoreFragment` | Permissions status shortcuts and latest crash report viewer. |
 | | `.../ui/adapter/` | `RecyclerAdapterMenuPriority` | Priority ordering and enable/disable switches for `pokestop`, `pokemon`, and `rocket_pokestop`. |
@@ -103,13 +103,14 @@ graph TD
 | | `.../services/` | `ActionService` | Synchronized singleton `AccessibilityService` preventing duplicate `ActionLooper` threads, exposing `WindowMetrics`, `takeScreenshot`, `dispatchGesture`, and `GLOBAL_ACTION_BACK`. |
 | **Execution** | `.../executor/` | `ActionLooper` | Resilient `CountDownLatch`-based background loop (`volatile isRunning/isPaused`, zero busy-spin when paused, Android 17 `380 ms` screenshot rate-limit guard, real `long` PokéStop cooldowns, `continueStroke()` Fast Catch, OCR Ball/Berry selection, Gifts & Rocket state machines). |
 | **ML & Vision** | `.../ml/` | `ModelHandler` | MediaPipe `ObjectDetector` (with `assetExists()` guard for optional models), LiteRT `Interpreter` predictor, and `Classifier` with direct LiteRT MobileNetV2 `[-1, 1]` fallback reusing pre-allocated `int[]` + direct `ByteBuffer` (zero per-frame native allocations). |
-| | `.../ml/` | `FriendshipAnalyzer` | Twilight-tolerant HSV analyzer for friends list gift icons, 5-heart profile fill ratio & Lucky Egg guard, active `CADEAU` button, postcard detection (`isGiftSendOrOpenScreen`), pin button, action pill, and rapid `X` skip target. |
+| | `.../ml/` | `FriendshipAnalyzer` | Twilight-tolerant HSV analyzer for friends list gift icons, 5-heart profile fill ratio & Lucky Egg guard, active `CADEAU` button, postcard detection (`isGiftSendOrOpenScreen`), sticker-picker rects (`giftStickerButtonRect`, `giftStickerRecentsTabRect`, `giftStickerFirstRect`, `giftStickerGridCloseRect`), pin button, action pill, and rapid `X` skip target. |
 | | `.../ml/` | `RocketAnalyzer` | Twilight-tolerant HSV detectors for Rocket dialogue (male & female Grunt chest `R` `x=[0.30..0.78]` + green `COMBAT` button), Rocket party screen, Rocket reward screen (`SAUVER LE POKÉMON`), 3-slot ready Charged Move detector (`0.30w / 0.70w / 0.50w` inner disc + bright white move label text), pink-hexagon Protect Shield detector (`y=0.845h`), and universal charged bubble sweep path. |
 | | `.../ml/` | `RocketOcrHelper` | Synchronous Play Services ML Kit Text Recognition helper (`recognizeRegion`, `recognizeTaunt`, and bounding-box `findMatchingTextRect` for Ball/Berry drawers, gift action pills, and party titles). |
 | **Utilities** | `.../utils/` | `CrashLogger` | Thread-safe 50-entry breadcrumb ring buffer and persistent crash report writer (`files/crashes/lastest_crash.txt`). |
 | | `.../utils/` | `CustomUtils` | Label sanitization (`trimAll`), bottom nav bar guard (`0.045f` height in `isValidSectionForTap`), and proportional Pokéball band validation (`0.18f` height). |
-| **Tests** | `app/app/src/test/.../regibot/` | `PolicyUnitTest` | JVM unit tests covering EN/FR Rocket taunts (including contractions), whole-word party counter matching, shield policies, Gift XP guards, and Ball/Berry OCR matching + Master Ball rejection. |
 | **Offline ML** | `ml-training/` | `capture/`, `train/`, `dataset/` | Local `adb` capture script, Keras MobileNetV2 classifier trainer (`train_classifier_custom.py`), YOLOv8 trainer, and labeled screenshot datasets (gitignored). |
+| **Tests** | `app/app/src/test/.../regibot/` | `PolicyUnitTest` | JVM unit tests covering EN/FR Rocket taunts (including contractions), whole-word party counter matching, shield policies, Gift XP guards, and Ball/Berry OCR matching + Master Ball rejection. |
+| **Tooling** | `deploy.sh` | One-shot Deploy Script | Builds debug APK & runs unit tests, reinstalls via `adb install -r`, deduplicates and re-enables `ActionService` in `enabled_accessibility_services` (preserving Twilight and other services), restarts `MainActivity`, taps START `(540, 256)`, and launches Pokémon GO. |
 
 ---
 
@@ -138,7 +139,7 @@ erDiagram
         boolean gifts_enabled "default false"
         boolean gift_open "default true"
         boolean gift_send "default true"
-        boolean gift_pin "default true"
+        boolean gift_pin "default true (reused for sticker-before-send)"
         boolean friendship_guard "default true"
         boolean rocket_battle_enabled "default false"
         string rocket_shield_policy "ALWAYS | LEADERS_ONLY | NEVER"
@@ -174,7 +175,7 @@ flowchart TD
     Capture["captureScreenBlocking()<br/>(CountDownLatch + 380ms Android 17 rate-limit)"] --> Bitmap["Bitmap (ARGB_8888)"]
 
     Bitmap --> GiftCheck{"Gifts Enabled?<br/>HSV Postcard / Friend Hearts"}
-    GiftCheck -->|"Postcard"| GiftOCR["OCR Pill (OUVRIR vs ENVOYER)<br/>Quota Check -> Pin -> Tap -> 5x X Skip"]
+    GiftCheck -->|"Postcard"| GiftOCR["OCR Pill (OUVRIR vs ENVOYER)<br/>Quota Check -> Sticker (OCR xN>=1) -> Tap -> 5x X Skip"]
     GiftCheck -->|"Friend Profile"| FriendGuard["5-Heart HSV Lucky Egg Guard<br/>-> Tap CADEAU or BACK"]
 
     GiftCheck -->|"No"| RocketCheck{"Rocket Enabled?<br/>HSV Reward / Party / Dialogue / Sticky Battle"}
@@ -185,14 +186,16 @@ flowchart TD
 
     RocketCheck -->|"No"| Classifier["LiteRT MobileNetV2 Classifier<br/>model_classifier_screen_v6.tflite (256x256)"]
 
-    Classifier -->|"mapScreen"| MapTask["Priority Loop (model_detector_map_v2)<br/>Skip Pink Stops, long Cooldowns & Avatar"]
-    Classifier -->|"pokestopScreen"| SpinTask["Skip Pink Disc -> Swipe Disc -> 900ms -> BACK"]
+    Classifier -->|"mapScreen"| MapTask["Priority Loop (model_detector_map_v2)<br/>5-min Cooldown, waitingStopOpen, isScreenStatic & Avatar Guard"]
+    Classifier -->|"pokestopScreen"| SpinTask["Record Cooldown -> Swipe Disc -> 900ms -> BACK"]
     Classifier -->|"encounterScreen"| EncTask["1. OCR Berry & Ball Drawers (No Master Ball)<br/>2. Clean 460ms Hold -> Capture -> Release<br/>3. Clamped X + Live Sliders Throw / Fast Catch"]
     Classifier -->|"rewardScreen"| RewardTask["Safe Bottom-Center Only (y>=0.88h)<br/>Blocks RECHARGER/ÉVOLUER -> OK/X (0.50w, 0.928h)"]
     Classifier -->|"menusScreen / xpProgressScreen"| SafeExit["Lucky Egg Bottom Guard (y > 0.75h) / BACK"]
 ```
 
 ### 1. Model Inventory (`app/app/src/main/assets/`)
+
+> The 5 base `.tflite` models (`model_classifier_screen_v5.tflite`, `model_detector_clickable_v2.tflite`, `model_detector_encounter.tflite`, `model_detector_map_v2.tflite`, and `predictor.tflite`) are now committed directly in git (replacing Git LFS pointers).
 
 | Model Asset | Runtime | Purpose & Notes |
 | :--- | :--- | :--- |
@@ -213,11 +216,17 @@ flowchart TD
   - Exit: waits `380 ms` -> taps center `(0.50w, 0.50h)` to close drawer -> waits `650 ms` -> taps calibrated Flee icon `(0.103w, 0.067h)`.
 
 ### 3. Live-Calibrated Visual Rules (Pixel 10 Pro XL `1080×2404`, Twilight-Safe)
-- **PokéStop Cooldown**: `SpotCooldown { float x, y; long expiresAtMs; }` (`20 s`, `110 px` radius) + HSV pink-vs-blue filter on both map markers and open stop discs.
+- **PokéStop Cooldown & Anti-Loop Guards**:
+  - `POKESTOP_COOLDOWN_MS = 300_000L` (**5 min**, increased from 20 s), `POKESTOP_COOLDOWN_RADIUS_PX = 110f` (`SpotCooldown { float x, y; long expiresAtMs; }`).
+  - **Pink HSV check removed**: `isPokestopPinkCooldown` and `isOpenPokestopDiscPink` were disabled because blue stops shifted to hue `~300` under Twilight (causing false cooldowns on every stop), and in Pokémon GO pink indicates a lure (still spinnable) while true cooldown is greyed out.
+  - **`waitingStopOpen` guard**: if the bot is still on `mapScreen` within `8000 ms` of tapping a stop (already spun/greyed/out of range), it records a 5-min cooldown at `(lastMapTapX, lastMapTapY)` instead of re-tapping in a loop.
+  - **`isScreenStatic` guard**: compares consecutive map frames on a `60 px` grid (`< 8%` pixel difference); after `staticMapCycles >= 4`, PokéStop taps are suppressed until the map changes.
 - **Gifts**:
   - Friends list received gift icon: magenta bow cluster in `[0.25w..0.50w, 0.31h..0.86h]`; capped at `6` empty scrolls.
+  - Quota & skip-list guards in `taskFriendsScreen()`: returns immediately when both `!GiftPolicy.canOpenGift(service)` and `!GiftPolicy.canSendGift(service)`. Tracks `skippedGifts` (`40 px` tolerance): if the same gift position reappears 3× (`sameGiftCount >= 2` within `30 px`), it is added to `skippedGifts` followed by `BACK`; subsequent matches call `scrollFriendsList()`.
   - Friend profile: 5 orange heart slots in `[0.405w..0.735w, 0.556h..0.592h]`; `nextHeartFillRatio >= 0.80` triggers Lucky Egg guard -> `BACK`.
-  - Postcard screen (`isGiftSendOrOpenScreen`): top magenta bow + green action pill; ML Kit OCR reads `[0.14w..0.86w, 0.73h..0.892h]` to distinguish `OUVRIR/OPEN` vs `ENVOYER/SEND/STICKER`, enforces separate toggles & daily caps, optionally taps Pin `(0.90w, 0.857h)`, taps pill, and spams `X` `(0.50w, 0.941h)` `5×` @ `110 ms` (Silph Road animation skip).
+  - Postcard screen (`isGiftSendOrOpenScreen`): top magenta bow + green action pill; ML Kit OCR reads `[0.14w..0.86w, 0.73h..0.892h]` to distinguish `OUVRIR/OPEN` vs `ENVOYER/SEND/STICKER`, enforces separate toggles & daily caps, then taps pill and spams `X` `(0.50w, 0.941h)` `5×` @ `110 ms` (Silph Road animation skip).
+  - **Sticker before sending (default)**: when sending (`!isOpen && controller.shouldGiftAddSticker()`, reusing the `settings_gift_pin` key instead of pinning postcards), taps `AJOUTER UN STICKER` (`giftStickerButtonRect`) -> `RÉCENTS` (`giftStickerRecentsTabRect`) -> fresh screenshot -> ML Kit OCR on `xN` counters in `[0.05w..0.95w, 0.60h..0.95h]` matching `x[1-9][0-9]*` (Twilight-safe; replaces HSV saturation in `findOwnedStickerRect()`, which treated greyed-out `x0` stickers as colored under Twilight). Taps `countRect.top - 0.045h` to attach the owned sticker, or closes the grid (`giftStickerGridCloseRect`) and sends without a sticker if none are owned.
 - **Team GO Rocket**:
   - Dialogue screen: chest red `R` in `[0.30w..0.78w, 0.35h..0.53h]` (covers both male & female Grunts) AND either dark bottom banner or green `COMBAT` pill (`hasDialogueCombatButton`, `[0.24w..0.76w, 0.695h..0.752h]`).
   - Battle loop (`120 ms` cycle, classifier checked every 4th tick ONLY for `mapScreen > 0.90`):
@@ -239,16 +248,27 @@ flowchart TD
   cd RegiBot/app
   ./gradlew assembleDebug testDebugUnitTest --no-daemon
   ```
+- **Deploy Script (`./deploy.sh [adb_serial]`)**:
+  Android disables an app's `AccessibilityService` on every reinstall. `deploy.sh` automates the full dev cycle:
+  1. Builds the debug APK and runs unit tests (`assembleDebug testDebugUnitTest`).
+  2. Installs via `adb install -r` (defaults to Pixel WiFi adb, accepts optional USB serial).
+  3. Deduplicates and re-adds `com.juancavr6.regibot/com.juancavr6.regibot.services.ActionService` in `settings put secure enabled_accessibility_services` without overwriting other services (e.g., Twilight).
+  4. Force-stops and restarts `MainActivity`.
+  5. Waits 4 s for redirect to `NavigationActivity`, taps START `(540, 256)` (Pixel 10 Pro XL `1080×2404`), and brings `com.nianticlabs.pokemongo/.UnityPlayerActivity` to the foreground.
 
 ### Dataset Snapshot (`ml-training/dataset/`, gitignored)
 - `friendsScreen`: 258 | `mapScreen`: 84 | `rewardScreen`: 45 | `friendProfileScreen`: 44 | `menusScreen`: 34 | `pokestopScreen`: 22 | `encounterScreen`: 17 | `xpProgressScreen`: 11 | `eggScreen`: 0
 - `rocketDialogueScreen`: 4 | `rocketPartyScreen`: 1 | `rocketBattleScreen`: 5 (incl. `rocket_shield_01.png` & `rocket_battle_hud2.png`) | `rocketRewardScreen`: 1
 
+### Implemented Since `2c43690` (v1.2)
+- **Team GO Rocket**: Dynamic counter picker (`ACTION_SET_TEXT` fallback), HSV dark/red-`R` PokéStop map fallback (`RocketAnalyzer.findRocketPokestopOnMap`), and strict OCR guards `confirmRocketRewardViaOcr()` / `confirmRocketPartyViaOcr()` blocking accidental taps on `RECHARGER`.
+- **Catch & Curveball (`ThrowPathBuilder.java`)**: 2-phase Fast Catch curveball via `continueStroke()` (200 ms CW spin + full-speed `throwDuration` release at `releaseLeadX = -0.36w` so Magnus curve hits `x = 0.50w`), adaptive release height driven by detected `boundingBox.centerY()` (`0.435h` reference, clamped `[-12%, +8%]`), vertical 2-column Poké Ball drawer scroll, 5-min out-of-stock cache for Ball/Berry drawers, and `RocketOcrHelper` whole-block-first check preventing `RAZZ` from matching `Baie Framby dorée`.
+- **Auto Egg Incubation (`EggIncubationPolicy.java`)**: Post-hatch flag, orange empty-incubator badge detection on map, contrast-based `ŒUFS` tab underline scan, 4×3 egg grid (incl. 3 Bonus Storage eggs), smallest egg → `∞`, largest egg `>= 5 km` → premium (`FORBIDDEN_SHOP` rejected first).
+- **Map Cooldown Separation**: `isNearRecentPokestop()` and `waitingStopOpen` ignore `pokemon` taps so catches near spun stops are never blocked.
+- **ML v7 Script**: Added `ml-training/train/train_classifier_v7.py` (capped inverse-frequency weights + Twilight warm-tint augmentation) and `eggScreen` seed captures.
+- **Branding & Version (`1.2` / `versionCode 3`)**: Updated splash screen version/credit, README maintainer credits (`omlet05`, crediting original author `Juancavr6`), Ko-fi (`https://ko-fi.com/omlet05`), GitHub (`https://github.com/omlet05/RegiBot`), and X (`https://x.com/lobetm05`).
+
 ### Planned Next Steps (Handover Roadmap)
-1. **Dynamic Rocket Counter Picker (without saved parties)**: On `rocketPartyScreen`, when `selectMatchingSavedParty()` finds no pre-saved party matching the Grunt's counter types, tap party slots `0 / 1 / 2`, detect the Pokémon storage search `EditText` via `AccessibilityNodeInfo.ACTION_SET_TEXT` (using FR/EN `searchQuery` inferred from OCR language), and tap the top 3 highest-CP counter Pokémon.
-2. **Rocket PokéStop Map Detection**: `model_detector_map_v2.tflite` currently scores Rocket Leader stops low (`~0.067`). Add either a dark/red-`R` HSV map fallback or retrain/fine-tune the map detector with live Rocket PokéStop & Balloon captures.
-3. **Live Verification of New Features**:
-   - Test **Ball & Berry OCR selection** live with `Super Ball` / `Hyper Ball` and `Baie Framby` / `Baie Nanana` / `Baie Nanab` on both wild and Shadow encounters.
-   - Verify **Fast Catch Flee timing** (`+380 ms` close drawer, `+650 ms` Flee) exits cleanly during ball shake without waiting for the reward animation.
-   - Test **Gift Send** flow end-to-end (including the gift inventory selection screen when tapping `CADEAU` to send a new gift).
-4. **Retrain Screen Classifier (`v7`)**: Incorporate the newly captured `rocket*` datasets (plus `eggScreen` frames) into `model_classifier_screen_v7.tflite` and rebalance class counts.
+1. **Live Verification of Auto Egg Incubation & Curveball Adaptive Height**: Confirm an end-to-end incubation cycle (`10 km` → premium, `2 km` → `∞`) and tune the `1.4f` adaptive height slope across close/medium/far Pokémon.
+2. **Retrain Screen Classifier (`v7`)**: Run `ml-training/train/train_classifier_v7.py` in a Python 3.10–3.12 / Colab environment with TensorFlow once more `eggScreen` and `rocket*` samples are collected.
+3. **Rocket PokéStop Detector Fine-Tuning**: Supplement the HSV fallback with a retrained map detector including live Rocket PokéStop & Balloon captures.

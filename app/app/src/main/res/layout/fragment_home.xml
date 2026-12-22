@@ -203,6 +203,38 @@
                             android:layout_height="wrap_content"
                             app:layout_constraintTop_toTopOf="@id/text2"
                             app:layout_constraintEnd_toEndOf="parent" />
+
+                        <!-- Lancer à effet (curveball) -->
+                        <TextView
+                            android:id="@+id/textCurveball"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/config_curveball_throw"
+                            android:textSize="16sp"
+                            app:layout_constraintTop_toBottomOf="@id/desc2"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/switchCurveball"
+                            android:layout_marginTop="9dp" />
+
+                        <TextView
+                            android:id="@+id/descCurveball"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/config_desc_curveball_throw"
+                            android:textSize="12sp"
+                            android:textColor="#808080"
+                            app:layout_constraintTop_toBottomOf="@id/textCurveball"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/switchCurveball"
+                            android:layout_marginBottom="19dp" />
+
+                        <androidx.appcompat.widget.SwitchCompat
+                            android:id="@+id/switchCurveball"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:layout_constraintTop_toTopOf="@id/textCurveball"
+                            app:layout_constraintEnd_toEndOf="parent" />
+
                         <!-- Opción 3 -->
                         <TextView
                             android:id="@+id/text3"
@@ -210,7 +242,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/config_fixed_pokeball"
                             android:textSize="16sp"
-                            app:layout_constraintTop_toBottomOf="@id/desc2"
+                            app:layout_constraintTop_toBottomOf="@id/descCurveball"
                             app:layout_constraintStart_toStartOf="parent"
                             app:layout_constraintEnd_toStartOf="@id/switch3"
                             android:layout_marginTop="9dp" />
@@ -519,6 +551,37 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             app:layout_constraintTop_toTopOf="@id/text8"
+                            app:layout_constraintEnd_toEndOf="parent" />
+
+                        <!-- Auto-incubation des œufs après éclosion -->
+                        <TextView
+                            android:id="@+id/textAutoIncubate"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/config_auto_incubate_eggs"
+                            android:textSize="16sp"
+                            app:layout_constraintTop_toBottomOf="@id/desc8"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/switchAutoIncubate"
+                            android:layout_marginTop="9dp" />
+
+                        <TextView
+                            android:id="@+id/descAutoIncubate"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:text="@string/config_desc_auto_incubate_eggs"
+                            android:textSize="12sp"
+                            android:textColor="#808080"
+                            app:layout_constraintTop_toBottomOf="@id/textAutoIncubate"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/switchAutoIncubate"
+                            android:layout_marginBottom="19dp" />
+
+                        <androidx.appcompat.widget.SwitchCompat
+                            android:id="@+id/switchAutoIncubate"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:layout_constraintTop_toTopOf="@id/textAutoIncubate"
                             app:layout_constraintEnd_toEndOf="parent" />
 
 

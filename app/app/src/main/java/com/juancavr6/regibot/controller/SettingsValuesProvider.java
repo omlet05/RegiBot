@@ -24,6 +24,7 @@ public class SettingsValuesProvider {
     private final List<UIActionElement> UI_PRIORITY_LIST = new ArrayList<>();
 
     public static final boolean FAST_CATCH = true; // Activate fast catch
+    public static final boolean CURVEBALL_THROW = false; // Activate curveball (spin) throw
     public static final boolean FIXED_POKEBALL = true; // Activate fixed pokeball
     public static final boolean THROW_BOOST = true;  // Activate throw boost
     public static final boolean SAVE_COORDS = false;  // Activate throw boost
@@ -52,6 +53,7 @@ public class SettingsValuesProvider {
     public static final boolean GIFT_PIN_POSTCARD = true; // Pin postcard before sending/opening
     public static final boolean FRIENDSHIP_GUARD = true; // Never cross a friendship level (keep it for a manual Lucky Egg)
     public static final boolean ROCKET_BATTLE_ENABLED = false; // Master toggle for Team GO Rocket battle automation
+    public static final boolean AUTO_INCUBATE_EGGS = true; // Automatically incubate eggs after hatching (never buys incubators)
     public static final String ROCKET_SHIELD_POLICY = TeamRocketPolicy.ShieldPolicy.ALWAYS.name();
     public static final String ENCOUNTER_BALL_TYPE = EncounterPolicy.BallType.DEFAULT.name();
     public static final String ENCOUNTER_BERRY_TYPE = EncounterPolicy.BerryType.NONE.name();
@@ -139,6 +141,15 @@ public class SettingsValuesProvider {
         editor.putBoolean(context.getString(R.string.preferences_key_fast_catch),fastCatch);
         editor.apply();
 
+    }
+
+    public boolean shouldCurveballThrow() {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        return sharedPreferences.getBoolean(context.getString(R.string.preferences_key_curveball_throw), CURVEBALL_THROW);
+    }
+    public void setCurveballThrow(boolean curveballThrow) {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        sharedPreferences.edit().putBoolean(context.getString(R.string.preferences_key_curveball_throw), curveballThrow).apply();
     }
 
     public boolean shouldFixedPokeball() {
@@ -440,6 +451,15 @@ public class SettingsValuesProvider {
     public void setRocketBattleEnabled(boolean enabled) {
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
         sharedPreferences.edit().putBoolean(context.getString(R.string.preferences_key_rocket_battle_enabled), enabled).apply();
+    }
+
+    public boolean shouldAutoIncubateEggs() {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        return sharedPreferences.getBoolean(context.getString(R.string.preferences_key_auto_incubate_eggs), AUTO_INCUBATE_EGGS);
+    }
+    public void setAutoIncubateEggs(boolean enabled) {
+        SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
+        sharedPreferences.edit().putBoolean(context.getString(R.string.preferences_key_auto_incubate_eggs), enabled).apply();
     }
 
     public TeamRocketPolicy.ShieldPolicy getShieldPolicy() {

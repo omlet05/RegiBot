@@ -64,7 +64,7 @@
         android:id="@+id/copyr"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="©juancavr6"
+        android:text="©omlet05 (orig. ©juancavr6)"
         android:textSize="15dp"
         android:textAlignment="center"
         android:textColor="@color/light_purple"

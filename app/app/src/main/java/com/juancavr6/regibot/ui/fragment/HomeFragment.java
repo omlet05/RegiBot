@@ -64,7 +64,7 @@ public class HomeFragment extends Fragment implements FloatingMenuService.Callba
     private RecyclerView recycler_priority;
     private RecyclerView.LayoutManager layoutManager_recycler;
     private RecyclerAdapterMenuPriority adapter_priority;
-    private SwitchCompat switch_fastCatch,switch_fixed, switch_throwBoost,switch_saveCoords, switch_gifts, switch_giftOpen, switch_giftSend, switch_giftPin, switch_friendshipGuard, switch_rocketBattle;
+    private SwitchCompat switch_fastCatch,switch_fixed, switch_throwBoost, switch_curveball, switch_saveCoords, switch_gifts, switch_giftOpen, switch_giftSend, switch_giftPin, switch_friendshipGuard, switch_rocketBattle, switch_autoIncubate;
     private Spinner spinner_shieldPolicy, spinner_ballType, spinner_berryType;
     private MaterialCardView kofiImage;
 
@@ -163,6 +163,7 @@ public class HomeFragment extends Fragment implements FloatingMenuService.Callba
         layoutManager_recycler = new LinearLayoutManager(context);
         switch_fastCatch = root.findViewById(R.id.switch1);
         switch_throwBoost = root.findViewById(R.id.switch2);
+        switch_curveball = root.findViewById(R.id.switchCurveball);
         switch_fixed = root.findViewById(R.id.switch3);
         switch_saveCoords = root.findViewById(R.id.switch4);
         switch_gifts = root.findViewById(R.id.switch5);
@@ -171,6 +172,7 @@ public class HomeFragment extends Fragment implements FloatingMenuService.Callba
         switch_giftPin = root.findViewById(R.id.switchGiftPin);
         switch_friendshipGuard = root.findViewById(R.id.switch6);
         switch_rocketBattle = root.findViewById(R.id.switch7);
+        switch_autoIncubate = root.findViewById(R.id.switchAutoIncubate);
         spinner_shieldPolicy = root.findViewById(R.id.spinner8);
         spinner_ballType = root.findViewById(R.id.spinnerBallType);
         spinner_berryType = root.findViewById(R.id.spinnerBerryType);
@@ -180,6 +182,8 @@ public class HomeFragment extends Fragment implements FloatingMenuService.Callba
             switch_fastCatch.setChecked(true);
         if (controller.shouldThrowBoost())
             switch_throwBoost.setChecked(true);
+        if (controller.shouldCurveballThrow())
+            switch_curveball.setChecked(true);
         if(controller.shouldFixedPokeball()){
             switch_fixed.setChecked(true);
             switch_saveCoords.setEnabled(false);
@@ -198,6 +202,8 @@ public class HomeFragment extends Fragment implements FloatingMenuService.Callba
             switch_friendshipGuard.setChecked(true);
         if(controller.shouldRocketBattleEnabled())
             switch_rocketBattle.setChecked(true);
+        if(controller.shouldAutoIncubateEggs())
+            switch_autoIncubate.setChecked(true);
 
         String[] shieldLabels = new String[]{
                 getString(R.string.shield_policy_always),
@@ -243,7 +249,7 @@ public class HomeFragment extends Fragment implements FloatingMenuService.Callba
     public void setListeners(View root) {
         kofiImage.setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setData(Uri.parse("https://ko-fi.com/juancavr6"));
+            intent.setData(Uri.parse("https://ko-fi.com/omlet05"));
             startActivity(intent);
         });
         mainButton.setOnClickListener(new View.OnClickListener() {
@@ -278,6 +284,9 @@ public class HomeFragment extends Fragment implements FloatingMenuService.Callba
         });
         switch_throwBoost.setOnCheckedChangeListener((buttonView, isChecked) -> {
             controller.setThrowBoost(isChecked);
+        });
+        switch_curveball.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            controller.setCurveballThrow(isChecked);
         });
         switch_fixed.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (isChecked) {
@@ -315,6 +324,9 @@ public class HomeFragment extends Fragment implements FloatingMenuService.Callba
         switch_rocketBattle.setOnCheckedChangeListener((buttonView, isChecked) -> {
             controller.setRocketBattleEnabled(isChecked);
             spinner_shieldPolicy.setEnabled(isChecked);
+        });
+        switch_autoIncubate.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            controller.setAutoIncubateEggs(isChecked);
         });
         spinner_shieldPolicy.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override

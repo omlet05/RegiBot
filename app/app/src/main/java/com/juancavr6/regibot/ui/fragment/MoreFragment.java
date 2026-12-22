@@ -84,7 +84,7 @@ public class MoreFragment extends Fragment {
         });
         cardViewKofi.setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setData(Uri.parse("https://ko-fi.com/juancavr6"));
+            intent.setData(Uri.parse("https://ko-fi.com/omlet05"));
             startActivity(intent);
         });
         imageViewX.setOnClickListener(v -> {

@@ -292,7 +292,7 @@
                 app:cardElevation="6dp"
                 app:cardCornerRadius="8dp"
                 android:foreground="?attr/selectableItemBackground"
-                android:tag="https://github.com/Juancavr6"
+                android:tag="https://github.com/omlet05/RegiBot"
                 >
 
                 <LinearLayout
@@ -346,7 +346,7 @@
                     android:layout_gravity="center"
                     android:layout_marginHorizontal="5dp"
                     android:src="@drawable/logo_x"
-                    android:tag="https://x.com/juancavr6"
+                    android:tag="https://x.com/lobetm05"
                     style="@style/VectorTintStyle"/>
 
                 <ImageView
@@ -357,7 +357,7 @@
                     android:layout_gravity="center"
                     android:layout_marginHorizontal="5dp"
                     android:src="@drawable/logo_github"
-                    android:tag="https://github.com/Juancavr6"
+                    android:tag="https://github.com/omlet05/RegiBot"
                     style="@style/VectorTintStyle"/>
 
             </LinearLayout>
